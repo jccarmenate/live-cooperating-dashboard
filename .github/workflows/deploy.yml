@@ -1,0 +1,29 @@
+# Deploys the sync Worker. Vercel builds the web app from the repository by itself.
+# See docs/deploy.md for the one-time setup.
+name: Deploy sync server
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check the configuration
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?add the CLOUDFLARE_API_TOKEN secret}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?add the CLOUDFLARE_ACCOUNT_ID secret}"
+          : "${WEB_ORIGIN:?add the WEB_ORIGIN variable, e.g. https://relay.vercel.app}"
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - run: npm run deploy -w @relay/sync-server -- --var "ALLOWED_ORIGINS:$WEB_ORIGIN"
