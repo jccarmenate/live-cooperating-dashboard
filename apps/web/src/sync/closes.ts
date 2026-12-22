@@ -1,5 +1,11 @@
 /** Statuses in which the provider is disconnected and does not retry by itself. */
-export const STOPPED_STATUSES = ['unauthorized', 'crowded', 'throttled', 'too-large'] as const;
+export const STOPPED_STATUSES = [
+  'unauthorized',
+  'crowded',
+  'throttled',
+  'too-large',
+  'ended',
+] as const;
 export type StoppedStatus = (typeof STOPPED_STATUSES)[number];
 
 export const isStoppedStatus = (status: string): status is StoppedStatus =>
@@ -29,6 +35,8 @@ export function closeAction(
   switch (code) {
     case 4401:
       return { action: { kind: 'stop', status: 'unauthorized' }, throttledAt: same };
+    case 4410:
+      return { action: { kind: 'stop', status: 'ended' }, throttledAt: same };
     case 4503:
       return { action: { kind: 'stop', status: 'crowded' }, throttledAt: same };
     case 1009:

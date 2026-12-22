@@ -1,9 +1,7 @@
 import { useStore } from 'zustand';
 import type { BoardSession } from '../board/session';
+import { noticeAction as action } from './Notice';
 import { statusNotice } from './statusNotice';
-
-const action =
-  'mt-4 inline-block border-2 border-ink bg-sun px-3 py-1.5 font-mono text-xs uppercase';
 
 /** Covers the page when the connection stopped or a change was refused, and offers the way out. */
 export function StatusBanner({ session }: { session: BoardSession }) {
@@ -23,6 +21,10 @@ export function StatusBanner({ session }: { session: BoardSession }) {
         {notice.action === 'home' ? (
           <a href="/" className={action}>
             Back home
+          </a>
+        ) : notice.action === 'demo' ? (
+          <a href="/r/demo" className={action}>
+            Open today's board
           </a>
         ) : notice.action === 'retry' ? (
           <button

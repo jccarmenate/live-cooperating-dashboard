@@ -4,8 +4,8 @@ import type { ConnStatus } from '../sync/connection';
 export interface StatusNotice {
   title: string;
   body: string;
-  /** Back home, connect again, or drop the local copy and reload. */
-  action: 'home' | 'retry' | 'reload';
+  /** Back home, connect again, drop the local copy and reload, or open today's demo board. */
+  action: 'home' | 'retry' | 'reload' | 'demo';
 }
 
 /** One notice for each stopped status: a new one does not compile until it has its copy. */
@@ -29,6 +29,11 @@ const STOPPED: Record<StoppedStatus, StatusNotice> = {
     title: "Some changes couldn't be saved",
     body: 'A change was too large to sync.',
     action: 'reload',
+  },
+  ended: {
+    title: 'This demo board has ended',
+    body: 'The demo starts over every day.',
+    action: 'demo',
   },
 };
 

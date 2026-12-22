@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { closeAction, THROTTLE_WAIT_MS } from '../src/sync/closes';
 
 describe('closeAction', () => {
-  it('stops for a bad key, a full room and a message too large to sync', () => {
+  it('stops for a bad key, a demo room that ended, a full room and a message too large to sync', () => {
+    expect(closeAction(4410, [], 0).action).toEqual({ kind: 'stop', status: 'ended' });
     expect(closeAction(4401, [], 0).action).toEqual({ kind: 'stop', status: 'unauthorized' });
     expect(closeAction(4503, [], 0).action).toEqual({ kind: 'stop', status: 'crowded' });
     expect(closeAction(1009, [], 0).action).toEqual({ kind: 'stop', status: 'too-large' });

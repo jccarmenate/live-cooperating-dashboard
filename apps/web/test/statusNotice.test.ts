@@ -25,6 +25,11 @@ describe('statusNotice', () => {
       body: 'The connection was paused.',
       action: 'retry',
     });
+    expect(statusNotice('ended', false)).toEqual({
+      title: 'This demo board has ended',
+      body: 'The demo starts over every day.',
+      action: 'demo',
+    });
     expect(statusNotice('too-large', false)).toEqual({
       title: "Some changes couldn't be saved",
       body: 'A change was too large to sync.',

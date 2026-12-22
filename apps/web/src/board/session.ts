@@ -48,23 +48,35 @@ function safeLocalStorage(): Storage | null {
   }
 }
 
+function readStorage(name: string): string | null {
+  try {
+    return safeLocalStorage()?.getItem(name) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(name: string, value: string): void {
+  try {
+    safeLocalStorage()?.setItem(name, value);
+  } catch {
+    // Storage full or blocked: it is just not remembered next time.
+  }
+}
+
 function cameraStorage(roomId: string): CameraStorage {
   const keyFor = (page: string) => `relay:camera:${roomId}:${page}`;
   return {
     load(page) {
       try {
-        const raw = safeLocalStorage()?.getItem(keyFor(page));
+        const raw = readStorage(keyFor(page));
         return raw ? parseCamera(JSON.parse(raw)) : null;
       } catch {
         return null;
       }
     },
     save(page, camera) {
-      try {
-        safeLocalStorage()?.setItem(keyFor(page), JSON.stringify(camera));
-      } catch {
-        // Storage full or blocked: the camera just is not restored next time.
-      }
+      writeStorage(keyFor(page), JSON.stringify(camera));
     },
   };
 }
@@ -75,7 +87,11 @@ export function createBoardSession(
   initialPage: string | null,
 ): BoardSession {
   const user = loadIdentity(safeLocalStorage());
-  const conn = connectRoom({ roomId, key, host: SYNC_HOST });
+  // A key's role never changes, so a viewer's is remembered: offline, before the server's
+  // hello, the board is read-only for them as well.
+  const viewerKey = `relay:viewer:${roomId}`;
+  const viewer = key !== null && readStorage(viewerKey) === key;
+  const conn = connectRoom({ roomId, key, host: SYNC_HOST, viewer });
   const docStore = createDocStore(conn.doc, initialPage ?? MAIN_PAGE);
   const sheetStore = createSheetStore(conn.doc, docStore.store);
   const calendarStore = createCalendarStore(conn.doc, docStore.store);
@@ -107,6 +123,7 @@ export function createBoardSession(
   // A hello that names a viewer, or a board that fills up, ends what was being edited.
   const unsubscribeAccess = conn.clock.subscribe((clock, prev) => {
     if (boardAccess(clock) !== boardAccess(prev)) controller.accessChanged();
+    if (key && clock.role === 'view' && prev.role !== 'view') writeStorage(viewerKey, key);
   });
 
   // Peers see which page we are on; the URL keeps it for reloads and shared links.

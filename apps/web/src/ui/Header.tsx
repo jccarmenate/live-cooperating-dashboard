@@ -1,6 +1,6 @@
 import { initials, onlineUsers } from '@relay/core';
 import { MessageCircle, Share2 } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import type { BoardSession } from '../board/session';
 import type { ConnStatus } from '../sync/connection';
@@ -17,6 +17,7 @@ const STATUS_LABEL: Record<ConnStatus, string> = {
   crowded: 'Board busy',
   throttled: 'Paused',
   'too-large': 'Not saved',
+  ended: 'Ended',
 };
 
 export function Header({ session }: { session: BoardSession }) {
@@ -31,12 +32,16 @@ export function Header({ session }: { session: BoardSession }) {
   useStore(session.presence, (s) => onlineUsersSignature(onlineUsers(s.peers, session.user)));
   const users = onlineUsers(session.presence.getState().peers, session.user);
   const status = useStore(session.conn.status, (s) => s.status);
+  const pending = useStore(session.conn.status, (s) => s.pending);
   const page = useStore(session.doc, (d) => d.activePage);
   const openThreads = useStore(
     session.activity,
     (a) => Object.values(a.comments).filter((c) => c.pageId === page && !c.resolved).length,
   );
   const panelOpen = useStore(session.controller.ui, (s) => s.commentsPanel);
+  useEffect(() => {
+    document.title = `${meta.title} · Relay`;
+  }, [meta.title]);
   const [sharing, setSharing] = useState(false);
   // Stable, so the Dialog's key listener is not re-subscribed on every presence render.
   const closeShare = useCallback(() => setSharing(false), []);
@@ -108,7 +113,7 @@ export function Header({ session }: { session: BoardSession }) {
         </div>
         <span
           data-testid="online-count"
-          className="flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 pointer-coarse:py-2 font-mono text-[11px]"
+          className={`flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 pointer-coarse:py-2 font-mono text-[11px] ${status === 'online' ? '' : 'max-sm:hidden'}`}
         >
           <span className="inline-block size-2 bg-flame" aria-hidden />
           {users.length}
@@ -117,9 +122,12 @@ export function Header({ session }: { session: BoardSession }) {
         <span
           data-testid="conn-status"
           data-status={status}
-          className="font-mono text-[11px] uppercase text-ink/70 max-sm:hidden"
+          title={status === 'offline' ? 'Your changes are kept in this browser' : undefined}
+          // A phone has no room for it next to the count: it shows the status only when not live.
+          className={`font-mono text-[11px] uppercase text-ink/70 ${status === 'online' ? 'max-sm:hidden' : ''}`}
         >
           {STATUS_LABEL[status]}
+          {status === 'offline' && pending > 0 && ` · ${pending} pending`}
         </span>
       </div>
       {sharing && <ShareDialog session={session} onClose={closeShare} />}
