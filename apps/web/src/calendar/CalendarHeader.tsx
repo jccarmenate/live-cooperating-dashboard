@@ -136,12 +136,13 @@ export function CalendarHeader({
       <h2 data-testid="cal-title" className="min-w-40 font-display text-base">
         {periodTitle(view, anchor)}
       </h2>
-      <div className="ml-auto flex items-center gap-3">
+      {/* The zone takes the room that is left, so a long name never wraps the header. */}
+      <div className="ml-auto flex items-center justify-end gap-3 sm:min-w-0 sm:grow sm:basis-56">
         {canEdit && (
           <button
             type="button"
             data-testid="cal-new"
-            className={`${base} bg-sun`}
+            className={`${base} shrink-0 bg-sun`}
             onClick={() => ctl.newEvent()}
           >
             <span className="flex items-center gap-1">
@@ -152,9 +153,11 @@ export function CalendarHeader({
         {/* Phones and short screens: in the ⋯ menu instead, so the header keeps to one row. */}
         <span
           data-testid="cal-zone"
-          className="font-mono text-[11px] text-ink/60 max-sm:hidden short:hidden"
+          title={`Times in ${ctl.zone}`}
+          className="w-0 grow truncate text-right font-mono text-[11px] text-ink/60 max-sm:hidden short:hidden"
         >
-          Times in {ctl.zone}
+          <span className="max-lg:hidden">Times in </span>
+          {ctl.zone}
         </span>
         <button
           type="button"
@@ -162,7 +165,7 @@ export function CalendarHeader({
           aria-label="More calendar actions"
           aria-haspopup="menu"
           aria-expanded={menu !== null}
-          className={btn}
+          className={`${btn} shrink-0`}
           onClick={(e) => {
             // The menu keeps itself inside the viewport, so it lines up under the button's right.
             const r = e.currentTarget.getBoundingClientRect();

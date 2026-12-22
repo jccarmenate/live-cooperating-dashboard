@@ -426,6 +426,17 @@ export function createBoardController(opts: {
     opts.notify?.(offPage ? `${word} (calendar event)` : word);
   };
 
+  /**
+   * Fits `bounds` in the canvas. The toolbar covers a good part of a small one (a column on a
+   * phone, several in a short window), so there the content goes beside it.
+   */
+  const fitClear = (bounds: Rect, v: { w: number; h: number }): Camera => {
+    const left = v.h < 468 ? 224 : v.w < 640 ? 80 : 0;
+    if (left === 0) return fitBounds(bounds, v.w, v.h);
+    const camera = fitBounds(bounds, v.w - left, v.h, 16);
+    return { ...camera, x: camera.x + left / camera.zoom };
+  };
+
   // The initial fit happens once: after the first sync, once the canvas is measured, and
   // only if no camera was restored and the user has not moved it yet. It is not saved.
   let fitPending = stored === null;
@@ -437,7 +448,7 @@ export function createBoardController(opts: {
     if (!fitPending || !synced || !viewport) return;
     fitPending = false;
     const bounds = contentBounds(opts.docStore.getState().shapes);
-    if (bounds) ui.setState({ camera: fitBounds(bounds, viewport.w, viewport.h) });
+    if (bounds) ui.setState({ camera: fitClear(bounds, viewport) });
   };
 
   const setCamera = (camera: Camera) => {
@@ -939,7 +950,7 @@ export function createBoardController(opts: {
     zoomToFit() {
       const v = ui.getState().viewport;
       const bounds = contentBounds(opts.docStore.getState().shapes);
-      if (v && bounds) setCamera(fitBounds(bounds, v.w, v.h));
+      if (v && bounds) setCamera(fitClear(bounds, v));
     },
     setHelp(open) {
       ui.setState({ help: open });

@@ -102,6 +102,9 @@ test('on a tablet the full layout fits and takes touch on the board', async ({
   await expect(page.locator('[data-shape-id]')).toHaveCount(1);
 });
 
+// A long zone name: it must not push the calendar header onto a second row.
+test.use({ timezoneId: 'America/Argentina/Buenos_Aires' });
+
 test('on a tablet the sheet and the calendar work by touch, in both orientations', async ({
   page,
   context,

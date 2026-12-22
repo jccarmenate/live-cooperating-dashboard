@@ -487,6 +487,22 @@ describe('camera', () => {
     expect(controller.ui.getState().camera).toEqual(cam);
   });
 
+  it('on a phone and in a short window the fitted content clears the toolbar', () => {
+    for (const [w, h, left] of [
+      [375, 600, 80],
+      [740, 300, 224],
+    ] as const) {
+      const { doc, controller } = setup();
+      addRect(doc, 'wide', 0, 0);
+      addRect(doc, 'far', 1500, 900);
+      controller.markSynced();
+      controller.setViewportSize(w, h);
+      const cam = controller.ui.getState().camera;
+      expect(worldToScreen(cam, { x: 0, y: 0 }).x).toBeGreaterThanOrEqual(left);
+      expect(worldToScreen(cam, { x: 1700, y: 1000 }).x).toBeLessThanOrEqual(w);
+    }
+  });
+
   it('fits when the canvas is measured after the sync', () => {
     const { doc, controller } = setup();
     addRect(doc, 'r1', 1000, 1000);
