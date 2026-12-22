@@ -3,7 +3,7 @@ import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
 import { YServer } from 'y-partyserver';
 import { applyAwarenessUpdate } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { DEMO_ROOM, deriveKey, ROLE_HEADER, type Role, sessionId } from './auth';
+import { deriveKey, ROLE_HEADER, type Role, sessionId } from './auth';
 import {
   type AwarenessEntry,
   applyTaken,
@@ -15,6 +15,7 @@ import {
   readMessageType,
 } from './awareness';
 import { heldBytes, isPureDeletion, readSyncFrame, type SyncFrame } from './deletion';
+import { demoEndsAt, demoPeriod, isDemoRoom, seedDemo } from './demo';
 import type { Env } from './env';
 import { LIMITS, messageBytes, TokenBucket } from './limits';
 import { MESSAGE_AWARENESS, MESSAGE_SYNC, SYNC_UPDATE } from './protocol';
@@ -94,6 +95,8 @@ export class Room extends YServer {
    * room drops it as soon as it has handled the frame; see `#dropParked`).
    */
   #estimatedBytes = 0;
+  /** A demo room whose day is over: it takes nobody and saves nothing. */
+  #ended = false;
   readonly #buckets = new WeakMap<Connection, TokenBucket>();
 
   async onLoad(): Promise<void> {
@@ -116,12 +119,19 @@ export class Room extends YServer {
       this.#estimatedBytes = size;
     }
     this.document.on('update', this.#onDocUpdate);
+    const demo = isDemoRoom(this.name);
     initMeta(
       this.document,
-      this.name === DEMO_ROOM
+      demo
         ? { title: 'Sprint 14 Retro', breadcrumb: ['Q3 Planning'] }
         : { title: 'Untitled board', breadcrumb: [] },
     );
+    if (demo && !row) {
+      seedDemo(this.document, Date.now());
+      // Saved at once: a room that restarted unsaved would seed again, as different content.
+      await this.onSave();
+      await this.ctx.storage.setAlarm(demoEndsAt(this.name, demoPeriod(this.env)));
+    }
     this.#restorePresence();
     // A connection that was open before the room hibernated still holds the flag it was last
     // told, and the flag is recomputed on waking: say it again.
@@ -182,7 +192,16 @@ export class Room extends YServer {
     return true;
   }
 
+  /** The end of a demo room's day: everyone out, nothing kept. */
+  async onAlarm(): Promise<void> {
+    if (!isDemoRoom(this.name)) return;
+    this.#ended = true;
+    for (const connection of this.getConnections()) connection.close(4410, 'demo ended');
+    await this.ctx.storage.deleteAll();
+  }
+
   async onSave(): Promise<void> {
+    if (this.#ended) return;
     const update = Y.encodeStateAsUpdate(this.document);
     this.#estimatedBytes = update.byteLength;
     if (update.byteLength > LIMITS.maxDocBytes) this.#setFull(true);
@@ -211,6 +230,10 @@ export class Room extends YServer {
     const role: Role | null = header === 'edit' || header === 'view' ? header : null;
     if (!role) {
       connection.close(4401, 'unauthorized');
+      return;
+    }
+    if (this.#ended) {
+      connection.close(4410, 'demo ended');
       return;
     }
     const sid = sessionId(new URL(ctx.request.url).searchParams.get('sid'));
@@ -248,7 +271,7 @@ export class Room extends YServer {
   async #sendHello(connection: Connection, role: Role): Promise<void> {
     let viewKey: string | undefined;
     // Every key edits the demo room, so a "view" link there would open an editable board.
-    if (role === 'edit' && this.name !== DEMO_ROOM) {
+    if (role === 'edit' && !isDemoRoom(this.name)) {
       try {
         viewKey = await deriveKey(this.env.ROOM_SECRET, this.name, 'view');
       } catch {

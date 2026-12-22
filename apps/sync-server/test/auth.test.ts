@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { base32, DEMO_ROOM, deriveKey, newRoomId, roleForKey, sessionId } from '../src/auth';
+import { base32, deriveKey, newRoomId, roleForKey, sessionId } from '../src/auth';
 
 describe('auth', () => {
   it('newRoomId is 26 lowercase base32 chars and unique', () => {
@@ -34,8 +34,11 @@ describe('auth', () => {
     expect(await roleForKey('s3cret', 'room1', null)).toBeNull();
   });
 
-  it('the demo room is open for editing', async () => {
-    expect(await roleForKey('s3cret', DEMO_ROOM, null)).toBe('edit');
+  it('a demo room is open for editing, and only a well-formed demo id is one', async () => {
+    expect(await roleForKey('s3cret', 'demo-20809', null)).toBe('edit');
+    for (const id of ['demo', 'demo-', 'demo-x', 'xdemo-1']) {
+      expect(await roleForKey('s3cret', id, null)).toBeNull();
+    }
   });
 
   it('refuses to derive keys without a secret', async () => {

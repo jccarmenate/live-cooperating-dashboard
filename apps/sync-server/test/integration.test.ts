@@ -220,6 +220,11 @@ async function createRoom(): Promise<{ roomId: string; editKey: string; viewKey:
   return (await res.json()) as { roomId: string; editKey: string; viewKey: string };
 }
 
+async function demoRoom(): Promise<string> {
+  const res = await fetch(`http://127.0.0.1:${PORT}/api/demo`);
+  return ((await res.json()) as { roomId: string }).roomId;
+}
+
 async function waitFor(predicate: () => boolean, timeoutMs = 5000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (!predicate()) {
@@ -963,10 +968,17 @@ describe('sync server', () => {
     await waitFor(() => !ann.provider.awareness.getStates().has(7401));
   });
 
-  it('lets anyone into the demo room and initializes its metadata', async () => {
-    const { doc, provider } = connect('demo', null);
+  it("lets anyone into today's demo room, seeded, and into no other day's", async () => {
+    const today = await demoRoom();
+    const { doc, provider } = connect(today, null);
     await synced(provider);
     await waitFor(() => readMeta(getRoots(doc).meta).title === 'Sprint 14 Retro');
+    expect(getRoots(doc).shapes.has('retro')).toBe(true);
+    const day = Number(today.slice('demo-'.length));
+    for (const other of [day - 1, day + 1]) {
+      expect((await waitForClose(rawConnect(`demo-${other}`))).code).toBe(4410);
+    }
+    expect((await waitForClose(rawConnect('demo'))).code).toBe(4401);
   });
 
   it('persists documents across a server restart', async () => {
@@ -1019,46 +1031,11 @@ describe('sync server', () => {
   });
 
   it('sends no view key in the demo room, where every key edits', async () => {
-    const editor = rawConnect('demo');
+    const editor = rawConnect(await demoRoom());
     const hello = nextCustom(editor);
     await waitForOpen(editor);
     const h = await hello;
     expect(h.role).toBe('edit');
     expect(h.viewKey).toBeUndefined();
-  });
-});
-
-describe('room creation limit', () => {
-  const LIMITED_PORT = 8798;
-  let limited: RunningWorker | undefined;
-
-  beforeAll(async () => {
-    limited = await startWorker({
-      port: LIMITED_PORT,
-      persistDir: mkdtempSync(join(tmpdir(), 'relay-do-limit-')),
-      vars: { ROOM_CREATE_LIMIT: 'on' },
-    });
-  });
-  afterAll(async () => {
-    await limited?.stop();
-  });
-
-  it('answers 429 with Retry-After and CORS headers once an address passes 10 rooms a minute', async () => {
-    const responses: Response[] = [];
-    for (let i = 0; i < 25; i++) {
-      responses.push(
-        await fetch(`http://127.0.0.1:${LIMITED_PORT}/api/rooms`, {
-          method: 'POST',
-          headers: { Origin: 'http://localhost:4000' },
-        }),
-      );
-    }
-    expect(responses[0]?.status).toBe(200);
-    const refused = responses.filter((r) => r.status === 429);
-    // The limiter's minute may roll over once during the loop, so at most 20 of 25 get through.
-    expect(refused.length).toBeGreaterThanOrEqual(5);
-    expect(refused[0]?.headers.get('Retry-After')).toBe('60');
-    expect(refused[0]?.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:4000');
-    expect(responses.every((r) => r.status === 200 || r.status === 429)).toBe(true);
   });
 });

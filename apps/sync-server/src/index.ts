@@ -1,5 +1,6 @@
 import { routePartykitRequest } from 'partyserver';
 import { deriveKey, newRoomId, ROLE_HEADER, roleForKey } from './auth';
+import { demoPeriod, demoRoomId, isDemoRoom } from './demo';
 import type { Env } from './env';
 import { LIMITS } from './limits';
 
@@ -26,6 +27,21 @@ async function createRoom(env: Env) {
   return { roomId, editKey, viewKey };
 }
 
+/**
+ * Refuses a socket before it wakes the room. The Worker accepts it and closes it with `code`:
+ * workerd logs "Uncaught Error: Network connection lost." for a socket the Worker holds like
+ * this (reproduced with a standalone Worker). It is harmless. The alternatives lose the code (an
+ * HTTP 401 reaches the client as a failed handshake) or wake the room.
+ */
+function refuse(code: number, reason: string): Response {
+  const pair = new WebSocketPair();
+  const client = pair[0];
+  const server = pair[1];
+  server.accept();
+  server.close(code, reason);
+  return new Response(null, { status: 101, webSocket: client });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -50,6 +66,13 @@ export default {
       return Response.json(await createRoom(env), { headers: cors });
     }
 
+    if (url.pathname === '/api/demo' && req.method === 'GET') {
+      return Response.json(
+        { roomId: demoRoomId(Date.now(), demoPeriod(env)) },
+        { headers: { ...corsHeaders(req, env), 'Cache-Control': 'no-store' } },
+      );
+    }
+
     const routed = await routePartykitRequest(req, env as unknown as Record<string, unknown>, {
       onBeforeConnect: async (request, lobby) => {
         // The room keeps the request URL in the connection's attachment, which has a size limit.
@@ -58,18 +81,10 @@ export default {
         }
         const key = new URL(request.url).searchParams.get('key');
         const role = await roleForKey(env.ROOM_SECRET, lobby.name, key);
-        if (!role) {
-          // Reject here so an invalid key never wakes the Durable Object. The socket is accepted
-          // and closed with 4401 by the Worker itself: workerd logs "Uncaught Error: Network
-          // connection lost." for a socket the Worker holds like this (reproduced with a
-          // standalone Worker). It is harmless. The alternatives lose the 4401 code (an HTTP
-          // 401 reaches the client as a failed handshake) or wake the room.
-          const pair = new WebSocketPair();
-          const client = pair[0];
-          const server = pair[1];
-          server.accept();
-          server.close(4401, 'unauthorized');
-          return new Response(null, { status: 101, webSocket: client });
+        if (!role) return refuse(4401, 'unauthorized');
+        // Only today's demo room exists: an older one was wiped, a later one is not open yet.
+        if (isDemoRoom(lobby.name) && lobby.name !== demoRoomId(Date.now(), demoPeriod(env))) {
+          return refuse(4410, 'demo ended');
         }
         const forwarded = new Request(request);
         // Never trust client-supplied routing/props headers.

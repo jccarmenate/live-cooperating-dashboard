@@ -1,6 +1,7 @@
+import { isDemoRoom } from './demo';
+
 export type Role = 'edit' | 'view';
 
-export const DEMO_ROOM = 'demo';
 /** Set by the Worker router after verifying the key; never trusted from clients. */
 export const ROLE_HEADER = 'x-relay-role';
 
@@ -61,7 +62,7 @@ export async function roleForKey(
   roomId: string,
   key: string | null,
 ): Promise<Role | null> {
-  if (roomId === DEMO_ROOM) return 'edit';
+  if (isDemoRoom(roomId)) return 'edit';
   if (!key) return null;
   if (constantTimeEqual(key, await deriveKey(secret, roomId, 'edit'))) return 'edit';
   if (constantTimeEqual(key, await deriveKey(secret, roomId, 'view'))) return 'view';
