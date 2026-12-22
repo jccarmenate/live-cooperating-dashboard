@@ -181,11 +181,13 @@ npm run demo:capture                         # re-records docs/demo.gif (needs f
 
 Or run it in Docker: `docker compose up`.
 
+To put it online, follow [docs/deploy.md](docs/deploy.md).
+
 ## Tests
 
 ```bash
-npm test         # 1025 unit, property and integration tests (core 479 · web 445 · sync-server 101)
-npm run e2e      # 62 Playwright scenarios with several independent browsers (16 on a touch phone, 2 on a tablet)
+npm test         # 1037 unit, property and integration tests (core 482 · web 451 · sync-server 104)
+npm run e2e      # 66 Playwright scenarios with several independent browsers (16 on a touch phone, 2 on a tablet)
 npm run lint && npm run typecheck
 ```
 
@@ -213,14 +215,13 @@ The work is built in phases that can each be deployed; the spec has the details.
   - [x] **Responsive and touch:** phone and landscape layouts; two-finger pan and pinch zoom, long-press menus, undo and redo buttons, double tap and tap-to-edit, touch range selection in sheets, a scrollable week and swipeable month in calendars ([plan](docs/superpowers/plans/2026-09-30-relay-responsive.md))
 - [ ] **F5 — Ship**
   - [x] **F5a protocol hardening:** awareness ids owned by their connection and validated on the server, presence that survives the room hibernating, a full board that stays deletable and resumes when it shrinks, a board that is read-only for viewers in their own copy too, visible closes instead of silent reconnect loops, a per-address limit on new boards ([plan](docs/superpowers/plans/2026-10-03-relay-f5a-hardening.md))
-  - [ ] **F5b demo room** (next): a seeded board that resets nightly
-  - [ ] **F5c offline polish**
-  - [ ] **F5d deploy:** Vercel + Workers
+  - [x] **F5b demo room:** `/r/demo` opens a seeded board that anyone can edit; each UTC day gets a new room, so an old copy cannot come back
+  - [x] **F5c offline polish:** a visible offline status with the number of pending changes, viewers read-only offline too, tabs that sync only through the server
+  - [ ] **F5d deploy:** Vercel + Workers. Security headers, error pages, the deploy workflow and [the guide](docs/deploy.md) are ready; the first deploy is pending
 - [ ] **F6 — AI:** "Cluster & summarize" for retro boards. Clustering is deterministic (embeddings plus agglomerative clustering) and runs on Workers AI. The LLM output is schema-validated and measured with the Adjusted Rand Index.
 
 **Known limitations:**
-- Offline: a board opened from the local copy takes edits until the server answers, a viewer's included; the server never accepts a viewer's (F5c).
-- Two tabs of one browser share changes directly (BroadcastChannel), so a change a full board refused in one tab can come back from the other tab after **Reload board** (F5c).
+- Offline: a board that is already open keeps working and syncs later, but there is no service worker, so the page itself needs a connection to load.
 - The limit on new boards relies on Cloudflare's rate limiting, which counts per location and is eventually consistent; it was verified in the local runtime only, and gets its real check at deploy (F5d).
 - Calendar:
   - a biweekly (or every-N-weeks) series shifted across a Monday with **All events** can flip

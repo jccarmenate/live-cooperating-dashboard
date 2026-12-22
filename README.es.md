@@ -160,11 +160,13 @@ npm run demo:capture                           # vuelve a grabar docs/demo.gif (
 
 O con Docker: `docker compose up`.
 
+Para publicarlo, sigue [docs/deploy.md](docs/deploy.md) (en inglés).
+
 ## Tests
 
 ```bash
-npm test         # 1025 tests unitarios, de propiedades y de integración (core 479 · web 445 · sync-server 101)
-npm run e2e      # 62 escenarios de Playwright con varios navegadores independientes (16 en un teléfono táctil, 2 en una tablet)
+npm test         # 1037 tests unitarios, de propiedades y de integración (core 482 · web 451 · sync-server 104)
+npm run e2e      # 66 escenarios de Playwright con varios navegadores independientes (16 en un teléfono táctil, 2 en una tablet)
 npm run lint && npm run typecheck
 ```
 
@@ -192,14 +194,13 @@ Se construye por fases, cada una desplegable; los detalles están en la spec.
   - [x] **Responsive y táctil:** diseños para teléfono y horizontal; desplazar y hacer zoom con dos dedos, menús con pulsación larga, botones de deshacer y rehacer, doble toque y tocar para editar, selección de rangos táctil en las hojas, semana desplazable y mes deslizable en los calendarios ([plan](docs/superpowers/plans/2026-09-30-relay-responsive.md))
 - [ ] **F5 — Publicación**
   - [x] **F5a endurecimiento del protocolo:** ids de awareness que pertenecen a su conexión y se validan en el servidor, presencia que sobrevive a la hibernación de la sala, un tablero lleno que sigue permitiendo borrar y se reanuda al reducirse, un tablero de solo lectura para los lectores también en su copia local, cierres visibles en lugar de bucles de reconexión silenciosos, un límite de tableros nuevos por dirección ([plan](docs/superpowers/plans/2026-10-03-relay-f5a-hardening.md))
-  - [ ] **F5b sala demo** (la siguiente): un tablero con contenido de ejemplo que se reinicia cada noche
-  - [ ] **F5c pulido offline**
-  - [ ] **F5d despliegue:** Vercel + Workers
+  - [x] **F5b sala demo:** `/r/demo` abre un tablero con contenido de ejemplo que cualquiera puede editar; cada día UTC tiene una sala nueva, así que una copia vieja no puede volver
+  - [x] **F5c pulido offline:** un estado sin conexión visible con el número de cambios pendientes, lectores de solo lectura también sin conexión, pestañas que solo se sincronizan a través del servidor
+  - [ ] **F5d despliegue:** Vercel + Workers. Las cabeceras de seguridad, las páginas de error, el workflow de despliegue y [la guía](docs/deploy.md) (en inglés) están listos; falta el primer despliegue
 - [ ] **F6 — IA:** "Cluster & summarize" para retros. El agrupamiento es determinista (embeddings más clustering aglomerativo) y corre en Workers AI. La salida del LLM se valida con un esquema y se mide con el Adjusted Rand Index.
 
 **Limitaciones conocidas:**
-- Sin conexión: un tablero abierto desde la copia local admite ediciones hasta que el servidor responde, también las de un lector; el servidor nunca acepta las de un lector (F5c).
-- Dos pestañas de un mismo navegador comparten los cambios directamente (BroadcastChannel), así que un cambio que un tablero lleno rechazó en una pestaña puede volver desde la otra después de **Reload board** (F5c).
+- Sin conexión: un tablero ya abierto sigue funcionando y se sincroniza después, pero no hay service worker, así que la página necesita conexión para cargar.
 - El límite de tableros nuevos se apoya en el rate limiting de Cloudflare, que cuenta por ubicación y es eventualmente consistente; solo se verificó en el entorno local y su comprobación real llega con el despliegue (F5d).
 - Calendario:
   - una serie quincenal (o cada N semanas) desplazada más allá de un lunes con **All events**

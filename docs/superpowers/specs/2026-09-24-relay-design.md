@@ -37,8 +37,8 @@ service.**
 - Guarantee convergence: a property-based test runs 10,000 random concurrent
   command sequences across three replicas and asserts identical state and
   schema invariants.
-- A public demo room that opens in under 2 s with no cold start and resets
-  nightly to a seeded board.
+- A public demo room that opens in under 2 s with no cold start and starts
+  over every day from a seeded board.
 - An AI "Cluster & summarize" feature whose clustering is deterministic and
   whose LLM output is schema-validated, with an offline evaluation reporting
   Adjusted Rand Index and first-pass JSON validity.
@@ -92,7 +92,6 @@ flowchart LR
     DO[Room Durable Object\nYServer]
     SQL[(DO SQLite)]
     AI[Workers AI]
-    CRON[Cron Trigger]
   end
   UI --> FSM
   FSM -->|effects| CMD
@@ -105,7 +104,6 @@ flowchart LR
   DO --> SQL
   W --> DO
   W --> AI
-  CRON -->|reset demo| DO
 ```
 
 ### Repository Layout
@@ -129,7 +127,7 @@ relay/
 │     ├─ src/auth.ts           HMAC key derivation / verification
 │     ├─ src/limits.ts         token bucket, size caps
 │     ├─ src/ai/               embeddings, clustering, naming, schema
-│     └─ src/demo-seed.ts      seeded demo board
+│     └─ src/demo.ts           demo room: id of the day and seed
 ├─ packages/
 │  └─ core/                    pure TypeScript, no React/DOM
 │     ├─ schema/               types, doc constructors, migrations, normalize
@@ -329,9 +327,18 @@ added to `parsePresence` first, or the server strips it.
   `sid`, a random 128-bit session id made once per tab and kept in memory.
 - `y-indexeddb` persists the doc locally for instant load and offline edits.
 - Connection status (`connecting` / `online` / `offline · N pending`) is
-  surfaced in the header. Four more statuses are terminal, meaning the
-  provider is disconnected and does not retry by itself: `unauthorized`,
-  `crowded`, `throttled` and `too-large` (see Protocol Hardening).
+  surfaced in the header. `offline` starts with the first failed attempt or
+  lost connection and lasts until the next sync, redials included. `N` counts
+  the local updates made since then. Five more statuses are terminal, meaning
+  the provider is disconnected and does not retry by itself: `unauthorized`,
+  `crowded`, `throttled` and `too-large` (see Protocol Hardening), and
+  `ended` (see Demo Room).
+- Tabs of one browser sync through the server only (`disableBc`). Over
+  BroadcastChannel, a change the server refused in one tab came back from
+  another.
+- When one tab deletes the local copy (**Reload board**), the others get
+  IndexedDB's `versionchange` event and stop writing to it. They keep working
+  from memory and the server until they are reloaded.
 - The provider's built-in handler re-sends every awareness change it sees,
   including peers' changes. Relay replaces it with a handler that sends only
   changes to the local client id.
@@ -606,9 +613,11 @@ three places obey it:
   or the board fills up) the controller closes whatever was being typed or
   drawn.
 
-A role not known yet edits (see Sync Layer). So a viewer who opens the board
-offline, with a copy already in IndexedDB, can still change that copy until
-the server answers. What an offline user may do is decided in F5c.
+A role not known yet edits (see Sync Layer), except for a viewer the browser
+remembers (F5c). When the server names a viewer, the client stores the key in
+`localStorage` under `relay:viewer:<roomId>`. The next time that key opens the
+board the role starts as `view`, offline too. A viewer who has never been
+online with that link has no local copy to change.
 
 ### Voting
 
@@ -1206,6 +1215,7 @@ separate pan gesture, so the FSM stays about document edits.
 |---|---|
 | `WS /parties/room/:roomId` | Room Durable Object (`YServer` subclass) |
 | `POST /api/rooms` | Create a room → `{ roomId, editKey, viewKey }`; `429` with `Retry-After` over the per-IP limit |
+| `GET /api/demo` | Today's demo room → `{ roomId }` |
 | `POST /api/rooms/:roomId/ai/cluster` | AI proposal (requires edit key) |
 
 ### Capability Links
@@ -1222,13 +1232,27 @@ separate pan gesture, so the FSM stays about document edits.
 - Viewers: the DO drops incoming document-update messages; awareness is
   allowed so their cursors remain visible.
 - Missing or invalid key: connection closed with code 4401.
-- The `demo` room accepts connections without a key, with edit role.
+- Demo rooms accept connections without a key, with edit role.
 
 ### Demo Room
 
-A public room `demo` seeded with the mockup board (Sprint 14 retro frame,
-Intake → Triage → Build → Ship v2.4 flowchart, "WHO OWNS THE RELEASE
-NOTES?" text). A Cron Trigger restores it to the seed snapshot nightly.
+A public board anyone can edit, seeded with the mockup board (Sprint 14 retro
+frame, Intake → Triage → Build → Ship v2.4 flowchart, "WHO OWNS THE RELEASE
+NOTES?" text), a budget sheet and a team calendar.
+
+Each UTC day has its own room, `demo-<day number>`. Wiping one permanent room
+would not work: any browser with yesterday's copy would sync it back, because
+a CRDT merges and never forgets. With a new id per day there is nothing to
+merge.
+
+- `/r/demo` asks `GET /api/demo` for today's id and goes there.
+- The room seeds itself the first time it is opened and sets a Durable Object
+  alarm for the end of its day. The alarm closes every connection with 4410
+  and deletes the room's storage. No Cron Trigger is needed.
+- The Worker refuses any other day's id with 4410 before waking a room, so
+  old links and invented ids cost no storage.
+- On 4410 the client stops (status `ended`) and offers **Open today's board**.
+
 The landing page offers "New board" only (the demo room is reached by its link).
 
 ### Persistence
@@ -1385,6 +1409,7 @@ the commands that produce pure deletions: `DeleteShapes`, `DeleteRows`,
 | 4503, too many people | Stop reconnecting (status `crowded`). Dialog "This board has too many people right now" with **Try again** |
 | 4429, rate limited | Wait 5 s, then reconnect. The third 4429 within a minute stops (status `throttled`) with **Try again** |
 | 4401, bad key | Unchanged: status `unauthorized`, "This link is invalid" |
+| 4410, demo day over | Stop reconnecting (status `ended`). Dialog with **Open today's board** |
 | 4400, 4409, anything else | The provider's normal reconnect |
 
 **One socket per tab.** The provider's `connect()` is asynchronous, so a
@@ -1415,8 +1440,8 @@ reconnect (each reconnect gets a new `hello`).
 ### Environments
 
 Local development uses `wrangler dev` (Miniflare) and requires no Cloudflare
-account. Production is deployed to `*.workers.dev`; `SECRET` is set with
-`wrangler secret put`. A Cloudflare account is only needed at phase F5 (Ship).
+account. Production is deployed to `*.workers.dev`; `ROOM_SECRET` is set with
+`wrangler secret put`. The steps are in `docs/deploy.md`. A Cloudflare account is only needed at phase F5 (Ship).
 
 ## AI: Cluster & Summarize (F6)
 
@@ -1489,7 +1514,7 @@ workflow.
 | F2 — Editing | Ellipse, lines, connectors, selection + marquee, resize, undo/redo, frames with columns, code block | 50 |
 | F3 — Navigation & session | F3a: pan/zoom, zoom controls, coordinates, camera persistence, interactive minimap with peer viewports, remote selections and "typing…", frame adoption and F2b polish. F3b: server time, voting + timer, comments | 40 |
 | F4 — Workspace | P1: pages (tabs, per-page content and presence, share dialog, editable title, toasts). P2: canvas UX (context menus, system clipboard, properties bar, z-order, style, lock, help, empty state, polish). P3: spreadsheet page with basic formulas. P4: graphs (generator for graph families and edge lists, connector labels, visual algorithms), Shapes flyout, no live-demo link on the landing page. P5: calendar page (month and week views, recurrence with per-occurrence exceptions, per-viewer time zones, RSVP, .ics export and import, "Add to calendar…" from a sticky) | — |
-| F5 — Ship | F5a: protocol hardening (awareness validation and ownership, a full board that stays deletable, visible closes, room-creation limit, presence that survives hibernation, a board that is read-only for whoever cannot edit). F5b: demo room with a seed and a nightly reset. F5c: offline polish. F5d: deploy (Vercel + Workers). Already done in earlier phases: capability links, E2E, bilingual README, mermaid, GIF | 40 |
+| F5 — Ship | F5a: protocol hardening (awareness validation and ownership, a full board that stays deletable, visible closes, room-creation limit, presence that survives hibernation, a board that is read-only for whoever cannot edit). F5b: demo room with a seed, new every day. F5c: offline polish (visible offline status with pending changes, viewers read-only offline, tabs that sync through the server only). F5d: deploy (Vercel + Workers): security headers, error pages, social metadata, a manual workflow and `docs/deploy.md`; the deploy itself needs the owner's accounts. Already done in earlier phases: capability links, E2E, bilingual README, mermaid, GIF | 40 |
 | F6 — AI | Clustering pipeline, proposal UI, evaluation | 15 |
 | **Total** | | **~185** |
 
