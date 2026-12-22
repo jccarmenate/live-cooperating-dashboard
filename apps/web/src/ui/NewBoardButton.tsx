@@ -36,7 +36,7 @@ export function NewBoardButton() {
       </button>
       {state === 'error' && (
         <p role="alert" className="font-mono text-xs text-flame">
-          Sync server unreachable. Is it running on {SYNC_HTTP}?
+          The sync server did not answer. Try again in a moment.
         </p>
       )}
       {state === 'limited' && (

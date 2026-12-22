@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { DemoDoor } from './DemoDoor';
 
 const Board = dynamic(() => import('./Board').then((m) => m.Board), {
   ssr: false,
@@ -8,5 +9,5 @@ const Board = dynamic(() => import('./Board').then((m) => m.Board), {
 });
 
 export function BoardLoader({ roomId }: { roomId: string }) {
-  return <Board roomId={roomId} />;
+  return roomId === 'demo' ? <DemoDoor /> : <Board roomId={roomId} />;
 }

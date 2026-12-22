@@ -12,9 +12,17 @@ const display = Archivo_Black({
 const sans = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono' });
 
+const title = 'Relay';
+const description = 'A live multiplayer whiteboard where cursors, shapes and edits sync instantly.';
+// Vercel sets this to the production domain; social cards need absolute image URLs.
+const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
 export const metadata: Metadata = {
-  title: 'Relay',
-  description: 'A live multiplayer whiteboard where cursors, shapes and edits sync instantly.',
+  metadataBase: new URL(domain ? `https://${domain}` : 'http://localhost:4000'),
+  title,
+  description,
+  openGraph: { title, description, type: 'website' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {
