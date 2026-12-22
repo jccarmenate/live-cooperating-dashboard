@@ -17,7 +17,8 @@ function formatter(locale: string | undefined, kind: NumFormat | 'general'): Int
             : kind === 'usd'
               ? { style: 'currency', currency: 'USD' }
               : { maximumSignificantDigits: 10, useGrouping: false };
-    f = new Intl.NumberFormat(locale, options);
+    // 'negative': a value that rounds to zero shows 0, not -0.
+    f = new Intl.NumberFormat(locale, { signDisplay: 'negative', ...options });
     formatters.set(key, f);
   }
   return f;

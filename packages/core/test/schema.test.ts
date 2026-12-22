@@ -80,6 +80,32 @@ describe('readShape', () => {
   });
 });
 
+describe('hostile values', () => {
+  it('keeps coordinates finite when added up', () => {
+    const doc = new Y.Doc();
+    const m = doc.getMap<Y.Map<unknown>>('shapes');
+    const y = new Y.Map<unknown>();
+    m.set('far', y);
+    for (const [k, v] of Object.entries({ type: 'rect', x: 1e308, y: -1e308, w: 1e308, h: 10 })) {
+      y.set(k, v);
+    }
+    expect(readShape('far', y)).toMatchObject({ x: 1e9, y: -1e9, w: 1e9, h: 10 });
+  });
+
+  it('a connector to an id that only exists on Object.prototype is an orphan', () => {
+    const c = {
+      id: 'c',
+      from: { shapeId: 'constructor', anchor: 'auto' as const },
+      to: { x: 0, y: 0 },
+      routing: 'straight' as const,
+      head: 'arrow' as const,
+      z: 'a0',
+      createdBy: 'u',
+    };
+    expect(normalizeConnectors({ c }, {}).connectorOrder).toEqual([]);
+  });
+});
+
 describe('meta', () => {
   it('readMeta has defaults', () => {
     const doc = new Y.Doc();

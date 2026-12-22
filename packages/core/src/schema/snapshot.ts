@@ -19,6 +19,10 @@ const isShapeType = (v: unknown): v is ShapeType =>
 const num = (v: unknown, fallback = 0): number =>
   typeof v === 'number' && Number.isFinite(v) ? v : fallback;
 
+/** Farthest an item reads from the origin: sums and zoom-to-fit stay finite. */
+const MAX_COORD = 1e9;
+const coord = (v: unknown): number => Math.min(MAX_COORD, Math.max(-MAX_COORD, num(v)));
+
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 
 /** Anything with a keyed getter: a stored Y.Map, or a plain JSON object (clipboard). */
@@ -47,10 +51,10 @@ export function readShape(id: string, m: Source): Shape | null {
   const shape: Shape = {
     id,
     type,
-    x: num(m.get('x')),
-    y: num(m.get('y')),
-    w: num(m.get('w')),
-    h: num(m.get('h')),
+    x: coord(m.get('x')),
+    y: coord(m.get('y')),
+    w: coord(m.get('w')),
+    h: coord(m.get('h')),
     z: str(m.get('z')) ?? 'a0',
     style: readStyle(m.get('style'), type),
     createdBy: str(m.get('createdBy')) ?? 'unknown',
@@ -112,7 +116,7 @@ function readEndpoint(v: unknown): Endpoint | null {
     typeof o.y === 'number' &&
     Number.isFinite(o.y)
   ) {
-    return { x: o.x, y: o.y };
+    return { x: coord(o.x), y: coord(o.y) };
   }
   return null;
 }

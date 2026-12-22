@@ -48,7 +48,7 @@ export function normalizeConnectors(
   raw: Readonly<Record<string, Connector>>,
   shapes: Readonly<Record<string, Shape>>,
 ): NormalizedConnectors {
-  const live = (e: Connector['from']) => !('shapeId' in e) || shapes[e.shapeId] !== undefined;
+  const live = (e: Connector['from']) => !('shapeId' in e) || Object.hasOwn(shapes, e.shapeId);
   const connectors: Record<string, Connector> = {};
   for (const c of Object.values(raw)) if (live(c.from) && live(c.to)) connectors[c.id] = c;
   const connectorOrder = Object.values(connectors)

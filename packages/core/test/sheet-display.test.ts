@@ -17,6 +17,12 @@ describe('formatValue', () => {
     expect(formatValue(n(3), { num: 'usd' }, 'en-US')).toBe('$3.00');
   });
 
+  it('a value that is or rounds to zero has no minus sign', () => {
+    expect(formatValue({ t: 'num', v: -0 }, undefined, 'en-US')).toBe('0');
+    expect(formatValue({ t: 'num', v: -0.001 }, { num: 'number' }, 'en-US')).toBe('0.00');
+    expect(formatValue({ t: 'num', v: -1.5 }, { num: 'number' }, 'en-US')).toBe('-1.50');
+  });
+
   it('never renders text longer than MAX_TEXT_RESULT', () => {
     expect(formatValue({ t: 'str', v: 'x'.repeat(MAX_TEXT_RESULT + 100) })).toHaveLength(
       MAX_TEXT_RESULT,
