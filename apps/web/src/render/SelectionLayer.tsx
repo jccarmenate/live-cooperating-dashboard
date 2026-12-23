@@ -6,6 +6,7 @@ import {
   type Rect,
   type Shape,
   shapeBounds,
+  textOn,
 } from '@relay/core';
 import { useStore } from 'zustand';
 import type { BoardSession } from '../board/session';
@@ -109,7 +110,7 @@ export function SelectionLayer({ session }: { session: BoardSession }) {
               <text
                 x={6}
                 y={13}
-                fill={PALETTE.white}
+                fill={textOn(peer.user.color)}
                 className="font-mono"
                 fontSize={10}
                 fontWeight={700}

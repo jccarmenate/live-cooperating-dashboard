@@ -1,4 +1,4 @@
-import { initials, onlineUsers } from '@relay/core';
+import { initials, onlineUsers, textOn } from '@relay/core';
 import { MessageCircle, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from 'zustand';
@@ -104,8 +104,8 @@ export function Header({ session }: { session: BoardSession }) {
               title={u.name}
               role="img"
               aria-label={u.name}
-              className="grid size-7 place-items-center border-2 border-ink font-mono text-2xs font-bold text-white"
-              style={{ background: u.color }}
+              className="grid size-7 place-items-center border-2 border-ink font-mono text-2xs font-bold"
+              style={{ background: u.color, color: textOn(u.color) }}
             >
               {initials(u.name)}
             </span>

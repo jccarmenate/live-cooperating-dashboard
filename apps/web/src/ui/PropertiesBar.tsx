@@ -62,7 +62,7 @@ function Swatches({
 }) {
   return (
     <fieldset aria-label={kind === 'fill' ? 'Fill' : 'Stroke'} className="flex items-center gap-1">
-      <span className="font-mono text-3xs uppercase text-ink/50">{kind}</span>
+      <span className="font-mono text-3xs uppercase text-ink/60">{kind}</span>
       {swatches.map((s) => (
         <button
           key={s.name}

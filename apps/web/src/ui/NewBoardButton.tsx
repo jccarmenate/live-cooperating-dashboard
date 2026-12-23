@@ -35,12 +35,12 @@ export function NewBoardButton() {
         {state === 'busy' ? 'Creating…' : 'New board'}
       </button>
       {state === 'error' && (
-        <p role="alert" className="font-mono text-xs text-flame">
+        <p role="alert" className="font-mono text-xs text-alert">
           The sync server did not answer. Try again in a moment.
         </p>
       )}
       {state === 'limited' && (
-        <p role="alert" data-testid="new-board-limited" className="font-mono text-xs text-flame">
+        <p role="alert" data-testid="new-board-limited" className="font-mono text-xs text-alert">
           Too many new boards. Try again in a minute.
         </p>
       )}

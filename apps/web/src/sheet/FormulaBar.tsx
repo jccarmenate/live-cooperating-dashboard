@@ -25,7 +25,7 @@ export function FormulaBar({
       <span data-testid="sheet-address" className="w-14 shrink-0 font-mono text-xs font-bold">
         {address}
       </span>
-      <span className="font-mono text-xs text-ink/50" aria-hidden>
+      <span className="font-mono text-xs text-ink/60" aria-hidden>
         fx
       </span>
       <input

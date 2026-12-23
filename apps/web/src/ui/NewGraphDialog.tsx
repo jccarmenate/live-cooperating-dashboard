@@ -183,7 +183,7 @@ export function NewGraphDialog({ session }: { session: BoardSession }) {
           </label>
         )}
         {errors.length > 0 && (
-          <ul data-testid="graph-errors" className="mt-3 grid gap-1 font-mono text-xs text-flame">
+          <ul data-testid="graph-errors" className="mt-3 grid gap-1 font-mono text-xs text-alert">
             {errors.map((e, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: the same error can repeat (A-A, A-A); the list is static between runs
               <li key={`${i}:${e.line}:${e.message}`}>

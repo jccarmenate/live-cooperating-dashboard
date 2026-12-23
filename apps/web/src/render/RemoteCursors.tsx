@@ -1,4 +1,4 @@
-import { worldToScreen } from '@relay/core';
+import { textOn, worldToScreen } from '@relay/core';
 import { useStore } from 'zustand';
 import type { BoardSession } from '../board/session';
 import { onPage } from './pageFilter';
@@ -31,8 +31,8 @@ export function RemoteCursors({ session }: { session: BoardSession }) {
                 />
               </svg>
               <span
-                className="ml-3 inline-block border-2 border-ink px-1.5 font-mono text-2xs font-bold text-white"
-                style={{ background: peer.user.color }}
+                className="ml-3 inline-block border-2 border-ink px-1.5 font-mono text-2xs font-bold"
+                style={{ background: peer.user.color, color: textOn(peer.user.color) }}
               >
                 {peer.user.name}
               </span>

@@ -45,7 +45,7 @@ function BoardView({ session }: { session: BoardSession }) {
       <PageTabs session={session} />
       <FullNotice session={session} />
       {type === 'board' ? (
-        <div className="relative flex-1 overflow-hidden">
+        <main className="relative flex-1 overflow-hidden">
           <Canvas session={session} />
           <EmptyHint session={session} />
           <RemoteCursors session={session} />
@@ -65,19 +65,19 @@ function BoardView({ session }: { session: BoardSession }) {
           <NewGraphDialog session={session} />
           <AddToCalendarDialog session={session} />
           <StatusBanner session={session} />
-        </div>
+        </main>
       ) : type === 'sheet' ? (
-        <div className="relative min-h-0 flex-1">
+        <main className="relative min-h-0 flex-1">
           <SheetPage session={session} />
           <StatusBanner session={session} />
-        </div>
+        </main>
       ) : type === 'calendar' ? (
-        <div className="relative min-h-0 flex-1">
+        <main className="relative min-h-0 flex-1">
           <CalendarPage session={session} />
           <StatusBanner session={session} />
-        </div>
+        </main>
       ) : (
-        <div className="relative flex-1">
+        <main className="relative flex-1">
           {hasPages ? (
             <div
               data-testid="unsupported-page"
@@ -106,7 +106,7 @@ function BoardView({ session }: { session: BoardSession }) {
             </div>
           )}
           <StatusBanner session={session} />
-        </div>
+        </main>
       )}
       <ToastHost />
     </div>

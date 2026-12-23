@@ -6,6 +6,7 @@
   --color-sun: #f5d547;
   --color-cobalt: #3b3bf5;
   --color-flame: #e85a1b;
+  --color-alert: #a63200; /* flame, dark enough for text on white, paper and sun */
   --shadow-hard: 4px 4px 0 0 #111111;
   --shadow-hard-sm: 2px 2px 0 0 #111111;
 

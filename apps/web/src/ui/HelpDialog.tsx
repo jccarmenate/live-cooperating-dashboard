@@ -15,9 +15,12 @@ export function HelpDialog({ session }: { session: BoardSession }) {
   const groups = touch ? [TOUCH_GROUP, ...SHORTCUT_GROUPS] : SHORTCUT_GROUPS;
   return (
     <Dialog title={touch ? 'Gestures and shortcuts' : 'Keyboard shortcuts'} onClose={close} wide>
-      <div
+      <section
         data-testid="help-dialog"
         data-scroll-region
+        aria-label="Shortcuts"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll area must be reachable by keyboard
+        tabIndex={0}
         className="grid max-h-[60vh] gap-5 overflow-y-auto sm:grid-cols-2"
       >
         {groups.map((group) => (
@@ -39,7 +42,7 @@ export function HelpDialog({ session }: { session: BoardSession }) {
             </dl>
           </section>
         ))}
-      </div>
+      </section>
     </Dialog>
   );
 }

@@ -126,7 +126,7 @@ export function AlgorithmsPanel({ session }: { session: BoardSession }) {
       {result && (
         <p
           data-testid="algo-result"
-          className={`max-h-40 overflow-y-auto break-words font-mono text-xs ${result.kind === 'error' ? 'text-flame' : ''}`}
+          className={`max-h-40 overflow-y-auto break-words font-mono text-xs ${result.kind === 'error' ? 'text-alert' : ''}`}
         >
           {describeResult(result, resultNames, (id) => shapes[id] !== undefined)}
         </p>

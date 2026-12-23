@@ -1,4 +1,4 @@
-import { dayNumber, type Occurrence, parseDate, todayIn, toWall } from '@relay/core';
+import { dayNumber, type Occurrence, parseDate, textOn, todayIn, toWall } from '@relay/core';
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { useStore } from 'zustand';
 import { createStore, type StoreApi } from 'zustand/vanilla';
@@ -76,7 +76,6 @@ const columnAt = (x: number, y: number) =>
 // Day columns share the width, but never narrower than --day-min (set on phones, see below).
 const gridColumns = '56px repeat(7, minmax(var(--day-min, 0px), 1fr))';
 const hourLines = `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_PX - 1}px, rgba(17,17,17,0.12) ${HOUR_PX - 1}px, rgba(17,17,17,0.12) ${HOUR_PX}px)`;
-const textOn = (color: string) => (color === '#F5D547' ? '#111111' : '#FFFFFF');
 
 export function WeekView({
   session,
@@ -105,7 +104,7 @@ export function WeekView({
     }
     return out;
   }, [layout, days, ctl.zone]);
-  const scroller = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const preview = useMemo(() => createStore<Preview | null>(() => null), []);
   const now = useNow();
@@ -336,9 +335,12 @@ export function WeekView({
     // One scroller for both axes: hours scroll vertically under the sticky day header and
     // all-day row, and on a phone (columns at least `--day-min` wide) the days scroll sideways
     // past the sticky hour labels.
-    <div
+    <section
       ref={scroller}
       data-week-scroller
+      aria-label="Week"
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: a scroll area must be reachable by keyboard
+      tabIndex={0}
       className="relative min-h-0 flex-1 overflow-auto overscroll-contain"
     >
       <div className="min-w-full max-sm:w-max max-sm:[--day-min:5.5rem]">
@@ -447,7 +449,7 @@ export function WeekView({
           <DragPreview store={preview} />
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 

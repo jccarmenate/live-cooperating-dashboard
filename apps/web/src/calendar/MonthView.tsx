@@ -1,4 +1,4 @@
-import { dayNumber, type Occurrence, parseDate, todayIn, toWall } from '@relay/core';
+import { dayNumber, type Occurrence, parseDate, textOn, todayIn, toWall } from '@relay/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import type { BoardSession } from '../board/session';
@@ -94,7 +94,7 @@ export function MonthView({
                   key={cell.date}
                   data-testid="cal-day"
                   data-date={cell.date}
-                  className={`relative flex min-h-0 flex-col overflow-hidden border-r border-ink/20 px-1 ${cell.inMonth ? 'bg-white' : 'bg-paper text-ink/40'}`}
+                  className={`relative flex min-h-0 flex-col overflow-hidden border-r border-ink/20 px-1 ${cell.inMonth ? 'bg-white' : 'bg-paper text-ink/60'}`}
                   onClick={(e) => {
                     // The day number and the space around the chips create; events and
                     // "+N more" keep their own clicks.
@@ -108,7 +108,7 @@ export function MonthView({
                   }}
                 >
                   <span
-                    className={`self-start font-mono text-[11px] ${cell.today ? 'bg-flame px-1 text-white' : ''}`}
+                    className={`self-start font-mono text-[11px] ${cell.today ? 'bg-flame px-1 text-ink' : ''}`}
                   >
                     {cell.day}
                   </span>
@@ -166,14 +166,14 @@ export function MonthView({
                 <div
                   key={`${b.occ.eventId}:${b.occ.key}:${row}`}
                   {...eventProps(b.occ)}
-                  className={`absolute touch-none truncate px-1 font-mono text-[11px] text-white ${isSel(b.occ) ? 'outline outline-2 outline-ink' : ''}`}
+                  className={`absolute touch-none truncate px-1 font-mono text-[11px] ${isSel(b.occ) ? 'outline outline-2 outline-ink' : ''}`}
                   style={{
                     top: HEAD + b.lane * LINE,
                     height: LINE - 2,
                     left: `calc(${(b.startCol / 7) * 100}% + 2px)`,
                     width: `calc(${((b.endCol - b.startCol + 1) / 7) * 100}% - 4px)`,
                     background: b.occ.color,
-                    color: b.occ.color === '#F5D547' ? '#111111' : '#FFFFFF',
+                    color: textOn(b.occ.color),
                   }}
                 >
                   {b.occ.title}

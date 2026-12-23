@@ -350,7 +350,7 @@ function EditorDialog({
             <button
               type="button"
               data-testid="cal-delete"
-              className={`${btn} bg-white text-flame`}
+              className={`${btn} bg-white text-alert`}
               onClick={() => editor.ref && ctl.remove(editor.ref)}
             >
               Delete
