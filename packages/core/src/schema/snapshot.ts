@@ -48,13 +48,15 @@ function readStyle(v: unknown, type: ShapeType): Style {
 export function readShape(id: string, m: Source): Shape | null {
   const type = m.get('type');
   if (!isShapeType(type)) return null;
+  // Only a line runs backwards: SVG refuses a box with a negative side.
+  const size = (v: unknown) => (type === 'line' ? coord(v) : Math.max(0, coord(v)));
   const shape: Shape = {
     id,
     type,
     x: coord(m.get('x')),
     y: coord(m.get('y')),
-    w: coord(m.get('w')),
-    h: coord(m.get('h')),
+    w: size(m.get('w')),
+    h: size(m.get('h')),
     z: str(m.get('z')) ?? 'a0',
     style: readStyle(m.get('style'), type),
     createdBy: str(m.get('createdBy')) ?? 'unknown',

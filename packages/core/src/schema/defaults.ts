@@ -9,6 +9,15 @@ export const PALETTE = {
   white: '#FFFFFF',
 } as const;
 
+/** Ink or white, whichever reads better on a `#rrggbb` background (WCAG relative luminance). */
+export function textOn(background: string): string {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
+    const c = Number.parseInt(background.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 ? PALETTE.ink : PALETTE.white;
+}
+
 export const DEFAULT_STYLE: Record<ShapeType, Style> = {
   rect: { fill: PALETTE.white, stroke: PALETTE.ink, font: 'sans' },
   ellipse: { fill: PALETTE.white, stroke: PALETTE.ink, font: 'sans' },

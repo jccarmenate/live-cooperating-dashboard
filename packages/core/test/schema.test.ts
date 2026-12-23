@@ -3,14 +3,17 @@ import * as Y from 'yjs';
 import {
   type Connector,
   DEFAULT_STYLE,
+  EVENT_COLORS,
   getRoots,
   initMeta,
   normalizeConnectors,
   normalizeShapes,
+  PRESENCE_COLORS,
   readConnector,
   readMeta,
   readShape,
   type Shape,
+  textOn,
 } from '../src';
 
 function shape(partial: Partial<Shape> & Pick<Shape, 'id'>): Shape {
@@ -30,6 +33,13 @@ function shape(partial: Partial<Shape> & Pick<Shape, 'id'>): Shape {
 }
 
 describe('readShape', () => {
+  it('keeps a negative size on a line only', () => {
+    const read = (type: string) =>
+      readShape('s', new Map<string, unknown>(Object.entries({ type, w: -5, h: -7 })));
+    expect(read('line')).toMatchObject({ w: -5, h: -7 });
+    expect(read('ellipse')).toMatchObject({ w: 0, h: 0 });
+  });
+
   it('returns null for unknown types', () => {
     const doc = new Y.Doc();
     const m = new Y.Map<unknown>();
@@ -205,5 +215,25 @@ describe('connectors', () => {
     expect(connectorOrder).toEqual(['first', 'keep']);
     expect(connectors.keep).toBe(keep);
     expect(connectors.orphan).toBeUndefined();
+  });
+});
+
+describe('textOn', () => {
+  const luminance = (hex: string) => {
+    const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => {
+      const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number];
+    return (x + 0.05) / (y + 0.05);
+  };
+
+  it('reads at 4.5:1 or better on every event and presence colour', () => {
+    for (const color of [...EVENT_COLORS, ...PRESENCE_COLORS]) {
+      expect(contrast(color, textOn(color)), color).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
