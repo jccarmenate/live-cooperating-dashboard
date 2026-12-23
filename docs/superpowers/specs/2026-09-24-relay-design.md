@@ -555,7 +555,7 @@ handlers) are off, and the grid's own keys apply (see Sheets).
   paste of the selection's own payload at +24 px. Viewers can copy. A
   paste (or duplicate) whose single update would exceed 192 KiB is refused
   with a toast "Too much to paste at once", because the sync server closes
-  messages above 256 KiB.
+  messages above 800 KiB.
 - **Undo and locks:** undo of your own earlier edit is not blocked by a
   lock someone set later; undo reverts your own history.
 - **Concurrent restyling:** `SetStyle` writes the whole style object, so
@@ -1266,11 +1266,11 @@ snapshot row per room; update-log compaction is unnecessary at this scale.
 | Limit | Value |
 |---|---|
 | Document size | Full above 1 MB, editable again at or below 900 KB (see Protocol Hardening); snapshots over 1.9 MB are never written |
-| Message size | 256 KB; a larger message closes the socket (1009) |
+| Message size | 800 KB, so that a long stretch of offline work, which comes back as one message, is accepted and a board just under its cap still fits its row; a larger message closes the socket (1009) |
 | Awareness frame | 8 KB (a larger frame is dropped), at most 2 awareness client ids per connection |
 | Presence kept on a connection | 3,000 characters per state; a longer one is kept without its selection |
 | Request URL | 2,048 characters; a longer one is refused with `414` |
-| Per-connection rate | Token bucket kept per socket, 60 messages/s, burst 120; exceeding it closes the socket (4429) so the reconnect resyncs |
+| Per-connection rate | Token bucket kept per socket, 60 messages/s, burst 120, one token for each 256 KB of a message; exceeding it closes the socket (4429) so the reconnect resyncs |
 | Connections per room | 25; one more is closed with 4503 |
 | `POST /api/rooms` | 10 per minute per IP |
 | AI requests | Per-room daily cap plus a global daily cap |
@@ -1542,7 +1542,7 @@ README with demo GIF.
 | Duplicate `yjs` instances breaking type checks | npm `overrides`, CI smoke test |
 | Next.js SSR touching browser-only APIs | Board route loaded with `dynamic(..., { ssr: false })` |
 | Clock skew on the vote timer | Server time offset |
-| Render performance with many shapes | Per-shape selectors + `memo`, transforms during drag; revisit Canvas only if profiling demands it |
+| Render performance with many shapes | Per-shape selectors + `memo`, transforms during drag; the pointer has its own store, peers' presence is grouped every 40 ms, and moving the camera redraws no shape. Measured at about 60 fps with 1,000 shapes and five moving cursors; revisit Canvas only if profiling demands it |
 | Workers AI model availability / quota | Deterministic clustering works without the LLM; graceful fallback naming |
 | Vercel Hobby non-commercial terms | Personal portfolio use complies |
 

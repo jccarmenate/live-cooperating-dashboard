@@ -165,7 +165,7 @@ Para publicarlo, sigue [docs/deploy.md](docs/deploy.md) (en inglés).
 ## Tests
 
 ```bash
-npm test         # 1037 tests unitarios, de propiedades y de integración (core 482 · web 451 · sync-server 104)
+npm test         # 1048 tests unitarios, de propiedades y de integración (core 484 · web 458 · sync-server 106)
 npm run e2e      # 66 escenarios de Playwright con varios navegadores independientes (16 en un teléfono táctil, 2 en una tablet)
 npm run lint && npm run typecheck
 ```

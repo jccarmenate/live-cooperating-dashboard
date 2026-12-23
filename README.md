@@ -186,7 +186,7 @@ To put it online, follow [docs/deploy.md](docs/deploy.md).
 ## Tests
 
 ```bash
-npm test         # 1037 unit, property and integration tests (core 482 · web 451 · sync-server 104)
+npm test         # 1048 unit, property and integration tests (core 484 · web 458 · sync-server 106)
 npm run e2e      # 66 Playwright scenarios with several independent browsers (16 on a touch phone, 2 on a tablet)
 npm run lint && npm run typecheck
 ```
