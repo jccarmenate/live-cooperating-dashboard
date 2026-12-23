@@ -326,6 +326,26 @@ describe('sync server', () => {
     expect(states.some((s) => s.name === 'INTRUDER')).toBe(false);
   });
 
+  it('takes a long stretch of offline work, which comes back as one message', async () => {
+    const { roomId, editKey } = await createRoom();
+    const peer = connect(roomId, editKey);
+    await synced(peer.provider);
+    // Written before the socket opens: it all travels in the first sync, 600 KB in one message.
+    const returning = connect(roomId, editKey);
+    addSticky(returning.doc, 'offline');
+    for (let i = 0; i < 4; i++) {
+      applyCommand(returning.doc, {
+        type: 'SetText',
+        id: 'offline',
+        index: 0,
+        deleteCount: 0,
+        insert: 'x'.repeat(150_000),
+      });
+    }
+    await synced(returning.provider);
+    await waitFor(() => getRoots(peer.doc).shapes.has('offline'));
+  });
+
   it('closes a single oversized message from an editor with code 1009', async () => {
     const { roomId, editKey } = await createRoom();
     const ws = rawConnect(roomId, { key: editKey });
@@ -424,7 +444,7 @@ describe('sync server', () => {
     addSticky(filler.doc, 'small');
     await waitFor(() => getRoots(clean.doc).shapes.has('small'));
 
-    // Six sub-256 KB updates that together pass the 1 MB cap.
+    // Six 200 KB updates that together pass the 1 MB cap.
     for (let i = 0; i < 6; i++) {
       applyCommand(filler.doc, {
         type: 'SetText',

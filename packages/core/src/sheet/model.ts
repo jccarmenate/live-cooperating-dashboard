@@ -11,7 +11,7 @@ export const MAX_CELL_SRC = 1000;
 export const COL_WIDTH_DEFAULT = 120;
 export const COL_WIDTH_MIN = 40;
 export const COL_WIDTH_MAX = 600;
-/** A batch of cell writes above this is refused: the sync server closes messages above 256 KiB. */
+/** A batch of cell writes above this is refused: the sync server closes messages above 800 KiB. */
 export const MAX_SHEET_BATCH_BYTES = 192 * 1024;
 
 export type NumFormat = 'number' | 'percent' | 'eur' | 'usd';

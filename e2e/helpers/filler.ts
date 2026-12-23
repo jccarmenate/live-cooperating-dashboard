@@ -26,7 +26,7 @@ export async function connectFiller(roomId: string, editKey: string) {
   });
   const bulk = doc.getMap<string>('e2e-bulk');
   return {
-    /** Six 200 KB writes, each under the 256 KB message cap, 1.2 MB in all. */
+    /** Six 200 KB writes, 1.2 MB in all. */
     async fill() {
       for (let i = 0; i < 6; i++) {
         bulk.set(`k${i}`, 'x'.repeat(200_000));

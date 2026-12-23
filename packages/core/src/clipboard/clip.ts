@@ -17,7 +17,7 @@ export const MAX_PLAIN_PASTE = 2000;
 export const PASTE_OFFSET = 24;
 /**
  * Largest single update a paste may produce. The sync server closes any message above
- * 256 KiB, and the client would re-send the same diff on every reconnect; this leaves headroom
+ * 800 KiB, and the client would re-send the same diff on every reconnect; this leaves headroom
  * for the message framing and the rest of the transaction.
  */
 export const MAX_PASTE_BYTES = 192 * 1024;

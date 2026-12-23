@@ -295,7 +295,8 @@ export class Room extends YServer {
     // instantaneous — the client can keep sending until the close handshake
     // completes) must never reach the Yjs protocol handler.
     if (!roleOf(connection)) return;
-    if (messageBytes(message) > LIMITS.maxMessageBytes) {
+    const size = messageBytes(message);
+    if (size > LIMITS.maxMessageBytes) {
       connection.close(1009, 'message too large');
       return;
     }
@@ -304,7 +305,7 @@ export class Room extends YServer {
       bucket = new TokenBucket(LIMITS.ratePerSecond, LIMITS.burst);
       this.#buckets.set(connection, bucket);
     }
-    if (!bucket.take()) {
+    if (!bucket.take(Date.now(), Math.max(1, Math.ceil(size / LIMITS.bytesPerToken)))) {
       // Closing (not dropping) keeps clients consistent: the reconnect re-runs a full sync.
       connection.close(4429, 'rate limited');
       return;

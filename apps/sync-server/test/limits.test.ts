@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { messageBytes, TokenBucket } from '../src/limits';
 
 describe('TokenBucket', () => {
+  it('charges a large message more than one token', () => {
+    const b = new TokenBucket(10, 5, 0);
+    expect([b.take(0, 4), b.take(0, 4), b.take(0)]).toEqual([true, false, true]);
+  });
+
   it('allows a burst then refills at the given rate', () => {
     const b = new TokenBucket(10, 3, 0);
     expect([b.take(0), b.take(0), b.take(0), b.take(0)]).toEqual([true, true, true, false]);

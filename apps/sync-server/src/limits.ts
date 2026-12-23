@@ -4,7 +4,14 @@ export const LIMITS = {
   resumeDocBytes: 900 * 1024,
   /** Cloudflare's per-row BLOB limit leaves headroom below this before the INSERT itself would throw. */
   maxRowBytes: 1_900_000,
-  maxMessageBytes: 256 * 1024,
+  /**
+   * Everything done offline comes back as one message, and a client whose message is refused can
+   * only throw that work away. So this is the most a board just under `maxDocBytes` can take and
+   * still fit its row.
+   */
+  maxMessageBytes: 800 * 1024,
+  /** A larger message spends one more rate token for each of these it fills. */
+  bytesPerToken: 256 * 1024,
   maxAwarenessBytes: 8 * 1024,
   /** Per connection: a normal client controls exactly one awareness client id (occasionally two, briefly, across a reconnect). */
   maxAwarenessIds: 2,
@@ -33,11 +40,11 @@ export class TokenBucket {
     this.#last = now;
   }
 
-  take(now: number = Date.now()): boolean {
+  take(now: number = Date.now(), cost = 1): boolean {
     this.#tokens = Math.min(this.burst, this.#tokens + ((now - this.#last) / 1000) * this.rate);
     this.#last = now;
-    if (this.#tokens < 1) return false;
-    this.#tokens -= 1;
+    if (this.#tokens < cost) return false;
+    this.#tokens -= cost;
     return true;
   }
 }
