@@ -47,5 +47,5 @@ and `CLOUDFLARE_ACCOUNT_ID` and the variable `WEB_ORIGIN` (`https://<project>.ve
 1. `https://relay-sync.<account>.workers.dev/health` answers `ok`.
 2. `/r/demo` on the web app opens today's demo board. It is a new room every day at 00:00 UTC.
 3. **New board** opens a board, and its link works in a private window.
-4. Pressing **New board** more than ten times in a minute says "Too many new boards". This limit
-   has only been tested in the local runtime.
+4. Pressing **New board** many times in a minute says "Too many new boards". Cloudflare counts
+   loosely: with the limit at 10, the live server refused from about the 20th.
