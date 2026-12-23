@@ -8,7 +8,7 @@ import {
   screenToWorld,
   wheelZoomFactor,
 } from '@relay/core';
-import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, memo, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { BoardSession } from '../board/session';
@@ -57,8 +57,8 @@ function PreviewShape({ preview, zoom }: { preview: Preview; zoom: number }) {
   );
 }
 
-export function Canvas({ session }: { session: BoardSession }) {
-  const { controller, publisher } = session;
+/** Everything on the page. Apart from the canvas, so that moving the camera skips all of it. */
+const BoardItems = memo(function BoardItems({ session }: { session: BoardSession }) {
   const frameOrder = useStore(
     session.doc,
     useShallow((s) => s.order.filter((id) => s.shapes[id]?.type === 'frame')),
@@ -71,6 +71,25 @@ export function Canvas({ session }: { session: BoardSession }) {
     session.doc,
     useShallow((s) => s.connectorOrder),
   );
+  return (
+    <>
+      {frameOrder.map((id) => (
+        <ShapeView key={id} id={id} session={session} />
+      ))}
+      {connectorOrder.map((id) => (
+        <ConnectorView key={id} id={id} session={session} />
+      ))}
+      {shapeOrder.map((id) => (
+        <ShapeView key={id} id={id} session={session} />
+      ))}
+      <SelectionLayer session={session} />
+      <GraphOverlay session={session} />
+    </>
+  );
+});
+
+export function Canvas({ session }: { session: BoardSession }) {
+  const { controller, publisher } = session;
   const camera = useStore(controller.ui, (s) => s.camera);
   const preview = useStore(controller.ui, (s) => s.preview);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -406,17 +425,7 @@ export function Canvas({ session }: { session: BoardSession }) {
       </defs>
       <rect width="100%" height="100%" fill="url(#relay-dots)" />
       <g transform={transform}>
-        {frameOrder.map((id) => (
-          <ShapeView key={id} id={id} session={session} />
-        ))}
-        {connectorOrder.map((id) => (
-          <ConnectorView key={id} id={id} session={session} />
-        ))}
-        {shapeOrder.map((id) => (
-          <ShapeView key={id} id={id} session={session} />
-        ))}
-        <SelectionLayer session={session} />
-        <GraphOverlay session={session} />
+        <BoardItems session={session} />
         {preview && <PreviewShape preview={preview} zoom={camera.zoom} />}
       </g>
     </svg>

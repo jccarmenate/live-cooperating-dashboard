@@ -1,4 +1,12 @@
-import { type CellValue, cellKey, colLetters, defaultAlign, formatValue } from '@relay/core';
+import {
+  type CellValue,
+  cellKey,
+  colLetters,
+  defaultAlign,
+  formatValue,
+  type SheetSnapshot,
+  textOn,
+} from '@relay/core';
 import { memo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
@@ -53,6 +61,45 @@ export function cellFromPoint(x: number, y: number): CellPos | null {
   return row && col ? { row, col } : null;
 }
 
+/** The others' selections. It owns the presence subscription, so their cursors never redraw cells. */
+function PeerRanges({
+  session,
+  sheet,
+  offsets,
+}: {
+  session: BoardSession;
+  sheet: SheetSnapshot;
+  offsets: number[];
+}) {
+  const peers = useStore(session.presence, (s) => s.peers);
+  const pageId = useStore(session.sheet, (s) => s.pageId);
+  return peers.map((peer) => {
+    if (!pageId || !onPage(peer, pageId) || !peer.sheet) return null;
+    const { anchor, focus, editing } = peer.sheet;
+    const range = rangeOf(
+      sheet,
+      { row: anchor[0], col: anchor[1] },
+      { row: focus[0], col: focus[1] },
+    );
+    if (!range) return null;
+    return (
+      <div
+        key={peer.clientId}
+        data-testid="sheet-peer-range"
+        className="pointer-events-none absolute z-10 border-2"
+        style={{ ...rangeBox(range, offsets), borderColor: peer.user.color }}
+      >
+        <span
+          className="absolute -top-4 left-0 whitespace-nowrap px-1 font-mono text-3xs font-bold"
+          style={{ background: peer.user.color, color: textOn(peer.user.color) }}
+        >
+          {editing ? `${peer.user.name} · typing…` : peer.user.name}
+        </span>
+      </div>
+    );
+  });
+}
+
 export function SheetGrid({
   session,
   ctl,
@@ -79,7 +126,6 @@ export function SheetGrid({
   const pageId = useStore(session.sheet, (s) => s.pageId);
   const anchor = useStore(ctl.ui, (s) => s.anchor);
   const focus = useStore(ctl.ui, (s) => s.focus);
-  const peers = useStore(session.presence, (s) => s.peers);
   const scroller = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 800 });
   const dragging = useRef(false);
@@ -173,15 +219,6 @@ export function SheetGrid({
   const totalH = HEADER_H + sheet.rows.length * ROW_H;
   const { start, end } = visibleRows(view.top, view.height, sheet.rows.length);
   const selection = anchor && focus ? rangeOf(sheet, anchor, focus) : null;
-  const peerRanges = peers.flatMap((p) => {
-    if (!pageId || !onPage(p, pageId) || !p.sheet) return [];
-    const r = rangeOf(
-      sheet,
-      { row: p.sheet.anchor[0], col: p.sheet.anchor[1] },
-      { row: p.sheet.focus[0], col: p.sheet.focus[1] },
-    );
-    return r ? [{ peer: p, box: rangeBox(r, offsets), editing: p.sheet.editing }] : [];
-  });
 
   return (
     <>
@@ -381,21 +418,7 @@ export function SheetGrid({
               </div>
             );
           })}
-          {peerRanges.map(({ peer, box, editing }) => (
-            <div
-              key={peer.clientId}
-              data-testid="sheet-peer-range"
-              className="pointer-events-none absolute z-10 border-2"
-              style={{ ...box, borderColor: peer.user.color }}
-            >
-              <span
-                className="absolute -top-4 left-0 whitespace-nowrap px-1 font-mono text-3xs font-bold text-white"
-                style={{ background: peer.user.color }}
-              >
-                {editing ? `${peer.user.name} · typing…` : peer.user.name}
-              </span>
-            </div>
-          ))}
+          <PeerRanges session={session} sheet={sheet} offsets={offsets} />
           {selection && (
             <div
               data-testid="sheet-selection"

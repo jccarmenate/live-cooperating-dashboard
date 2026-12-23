@@ -10,7 +10,7 @@ const noFocus = (e: MouseEvent) => e.preventDefault();
 export function ZoomControls({ session }: { session: BoardSession }) {
   const { controller } = session;
   const zoom = useStore(controller.ui, (s) => s.camera.zoom);
-  const pointer = useStore(controller.ui, (s) => s.pointer);
+  const pointer = useStore(controller.pointer, (s) => s.at);
   const step = 'grid size-ctl place-items-center hover:bg-sun';
   return (
     <div className="absolute bottom-4 left-4 flex items-center gap-3">
@@ -28,7 +28,7 @@ export function ZoomControls({ session }: { session: BoardSession }) {
         <button
           type="button"
           data-testid="zoom-reset"
-          aria-label="Reset zoom to 100%"
+          aria-label={`${Math.round(zoom * 100)}%, reset zoom`}
           className="h-ctl min-w-14 border-x-2 border-ink px-2 font-mono text-xs font-bold hover:bg-sun"
           onMouseDown={noFocus}
           onClick={() => controller.resetZoom()}

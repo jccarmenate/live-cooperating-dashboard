@@ -550,10 +550,10 @@ describe('camera', () => {
     const { controller } = setup();
     controller.setPointer({ x: 1, y: 2 });
     controller.setSpaceHeld(true);
-    expect(controller.ui.getState().pointer).toEqual({ x: 1, y: 2 });
+    expect(controller.pointer.getState().at).toEqual({ x: 1, y: 2 });
     expect(controller.ui.getState().spaceHeld).toBe(true);
     controller.setPointer(null);
-    expect(controller.ui.getState().pointer).toBeNull();
+    expect(controller.pointer.getState().at).toBeNull();
   });
 });
 

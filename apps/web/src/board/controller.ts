@@ -104,8 +104,6 @@ export interface BoardUiState {
   camera: Camera;
   /** Canvas size in screen pixels; null until the canvas has been measured. */
   viewport: { w: number; h: number } | null;
-  /** World position of the local pointer over the canvas (coordinates readout). */
-  pointer: Point | null;
   /** Space is held: a left-drag pans instead of using the tool. */
   spaceHeld: boolean;
   /** Open comment composer (comment tool click). */
@@ -139,6 +137,11 @@ export interface BoardUiState {
 
 export interface BoardController {
   ui: StoreApi<BoardUiState>;
+  /**
+   * World position of the local pointer over the canvas. A store of its own: it changes on every
+   * mouse move, and every shape on the board listens to `ui`.
+   */
+  pointer: StoreApi<{ at: Point | null }>;
   dispatch(event: ToolEvent): void;
   setCamera(camera: Camera): void;
   setViewportSize(w: number, h: number): void;
@@ -315,7 +318,6 @@ export function createBoardController(opts: {
     editingConnector: null,
     camera: stored ?? { x: 0, y: 0, zoom: 1 },
     viewport: null,
-    pointer: null,
     spaceHeld: false,
     composer: null,
     openThread: null,
@@ -332,6 +334,7 @@ export function createBoardController(opts: {
     canUndo: false,
     canRedo: false,
   }));
+  const pointer = createStore<{ at: Point | null }>(() => ({ at: null }));
   const undoStack = createUndo(opts.doc, { captureTimeout: UNDO_CAPTURE_TIMEOUT });
   const stopUndoWatch = undoStack.onChange(() => {
     const canUndo = undoStack.canUndo();
@@ -500,7 +503,7 @@ export function createBoardController(opts: {
     now,
   });
   const pointerOrCentre = (): Point =>
-    ui.getState().pointer ?? screenToWorld(ui.getState().camera, viewportCentre());
+    pointer.getState().at ?? screenToWorld(ui.getState().camera, viewportCentre());
   /**
    * Creates a paste plan on the active page, selected, as one undo step. A plan whose single
    * update would exceed the sync server's message limit is refused with a notice.
@@ -633,12 +636,18 @@ export function createBoardController(opts: {
       now,
       access: access(),
     });
-    ui.setState(isShapeTool(state.tool) ? { tool: state, lastShape: state.tool } : { tool: state });
+    // Most pointer moves change nothing: no need to wake every shape on the board.
+    if (state !== ui.getState().tool) {
+      ui.setState(
+        isShapeTool(state.tool) ? { tool: state, lastShape: state.tool } : { tool: state },
+      );
+    }
     run(effects);
   };
 
   return {
     ui,
+    pointer,
     dispatch,
     setCamera,
     setViewportSize(w, h) {
@@ -653,7 +662,7 @@ export function createBoardController(opts: {
       }
     },
     setPointer(p) {
-      ui.setState({ pointer: p });
+      pointer.setState({ at: p });
     },
     setSpaceHeld(held) {
       if (ui.getState().spaceHeld !== held) ui.setState({ spaceHeld: held });
