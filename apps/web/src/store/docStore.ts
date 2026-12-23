@@ -3,6 +3,7 @@ import {
   type Connector,
   getRoots,
   MAIN_PAGE,
+  mapAt,
   type Normalized,
   normalizeConnectors,
   normalizeShapes,
@@ -141,7 +142,7 @@ export function createDocStore(
 
   const rebuildShapes = (ids: Iterable<string>) => {
     for (const id of ids) {
-      const m = yShapes.get(id);
+      const m = mapAt(yShapes, id);
       const shape = m ? readShape(id, m) : null;
       if (shape) rawShapes[id] = shape;
       else delete rawShapes[id];
@@ -149,7 +150,7 @@ export function createDocStore(
   };
   const rebuildConnectors = (ids: Iterable<string>) => {
     for (const id of ids) {
-      const m = yConnectors.get(id);
+      const m = mapAt(yConnectors, id);
       const connector = m ? readConnector(id, m) : null;
       if (connector) rawConnectors[id] = connector;
       else delete rawConnectors[id];

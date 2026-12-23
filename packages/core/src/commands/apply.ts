@@ -11,7 +11,7 @@ import {
   MAX_UID,
 } from '../calendar/model';
 import { MAX_CONNECTOR_LABEL } from '../schema/defaults';
-import { getRoots } from '../schema/doc';
+import { getRoots, mapAt, mapsOf } from '../schema/doc';
 import { compareZ } from '../schema/normalize';
 import { MAIN_DEFAULTS, MAIN_PAGE, pageIdOf } from '../schema/pages';
 import { readVote, voteKey } from '../schema/session';
@@ -31,7 +31,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 function topKey(map: Y.Map<Y.Map<unknown>>): string | null {
   let max: string | null = null;
-  for (const m of map.values()) {
+  for (const [, m] of mapsOf(map)) {
     const z = m.get('z');
     if (typeof z === 'string' && (max === null || z > max)) max = z;
   }
@@ -226,7 +226,7 @@ function apply(doc: Y.Doc, cmd: Command): void {
     }
     case 'MoveShapes': {
       for (const { id, x, y } of cmd.moves) {
-        const m = shapes.get(id);
+        const m = mapAt(shapes, id);
         if (!m || isLocked(m)) continue;
         m.set('x', x);
         m.set('y', y);
@@ -235,7 +235,7 @@ function apply(doc: Y.Doc, cmd: Command): void {
     }
     case 'ResizeShapes': {
       for (const { id, x, y, w, h } of cmd.rects) {
-        const m = shapes.get(id);
+        const m = mapAt(shapes, id);
         if (!m || isLocked(m)) continue;
         m.set('x', x);
         m.set('y', y);
@@ -245,7 +245,7 @@ function apply(doc: Y.Doc, cmd: Command): void {
       return;
     }
     case 'SetText': {
-      const m = shapes.get(cmd.id);
+      const m = mapAt(shapes, cmd.id);
       if (isLocked(m)) return;
       const text = m?.get('text');
       if (!(text instanceof Y.Text)) return;
@@ -256,11 +256,11 @@ function apply(doc: Y.Doc, cmd: Command): void {
       return;
     }
     case 'DeleteShapes': {
-      const ids = new Set(cmd.ids.filter((id) => !isLocked(shapes.get(id))));
+      const ids = new Set(cmd.ids.filter((id) => !isLocked(mapAt(shapes, id))));
       for (const id of ids) shapes.delete(id);
       for (const id of ids) if (connectors.has(id)) connectors.delete(id);
       const doomed: string[] = [];
-      for (const [cid, c] of connectors.entries()) {
+      for (const [cid, c] of mapsOf(connectors)) {
         if (refersTo(c.get('from'), ids) || refersTo(c.get('to'), ids)) doomed.push(cid);
       }
       for (const cid of doomed) connectors.delete(cid);
@@ -283,7 +283,7 @@ function apply(doc: Y.Doc, cmd: Command): void {
       return;
     }
     case 'SetConnectorLabel': {
-      const m = connectors.get(cmd.id);
+      const m = mapAt(connectors, cmd.id);
       if (!m) return;
       const label = cmd.label.trim().slice(0, MAX_CONNECTOR_LABEL);
       if (label) m.set('label', label);
@@ -291,12 +291,12 @@ function apply(doc: Y.Doc, cmd: Command): void {
       return;
     }
     case 'SetRouting': {
-      connectors.get(cmd.id)?.set('routing', cmd.routing);
+      mapAt(connectors, cmd.id)?.set('routing', cmd.routing);
       return;
     }
     case 'Reparent': {
       for (const { id, parentId, columnId } of cmd.moves) {
-        const m = shapes.get(id);
+        const m = mapAt(shapes, id);
         if (!m || isLocked(m)) continue;
         if (parentId) m.set('parentId', parentId);
         else m.delete('parentId');
@@ -306,7 +306,7 @@ function apply(doc: Y.Doc, cmd: Command): void {
       return;
     }
     case 'RenameColumn': {
-      const frame = shapes.get(cmd.frameId);
+      const frame = mapAt(shapes, cmd.frameId);
       if (isLocked(frame)) return;
       const cols = frame?.get('columns');
       if (!(cols instanceof Y.Array)) return;
@@ -327,7 +327,7 @@ function apply(doc: Y.Doc, cmd: Command): void {
     case 'SetZ': {
       // Frames, other shapes and connectors stack independently (they render in that order).
       const moving = new Set(cmd.ids);
-      const all = [...shapes.entries()];
+      const all = mapsOf(shapes);
       restack(
         all.filter(([, m]) => m.get('type') === 'frame'),
         moving,
@@ -338,12 +338,12 @@ function apply(doc: Y.Doc, cmd: Command): void {
         moving,
         cmd.where,
       );
-      restack([...connectors.entries()], moving, cmd.where);
+      restack(mapsOf(connectors), moving, cmd.where);
       return;
     }
     case 'SetStyle': {
       for (const id of new Set(cmd.ids)) {
-        const m = shapes.get(id);
+        const m = mapAt(shapes, id);
         if (!m || isLocked(m)) continue;
         const current = m.get('style');
         const next: Record<string, unknown> =
@@ -357,7 +357,7 @@ function apply(doc: Y.Doc, cmd: Command): void {
     }
     case 'SetLocked': {
       for (const id of new Set(cmd.ids)) {
-        const m = shapes.get(id);
+        const m = mapAt(shapes, id);
         if (!m) continue;
         if (cmd.locked) m.set('locked', true);
         else m.delete('locked');
@@ -365,7 +365,7 @@ function apply(doc: Y.Doc, cmd: Command): void {
       return;
     }
     case 'SetHead': {
-      connectors.get(cmd.id)?.set('head', cmd.head);
+      mapAt(connectors, cmd.id)?.set('head', cmd.head);
       return;
     }
     case 'PasteItems': {
@@ -416,12 +416,12 @@ function apply(doc: Y.Doc, cmd: Command): void {
       return;
     }
     case 'ReplyComment': {
-      const thread = comments.get(cmd.commentId)?.get('thread');
+      const thread = mapAt(comments, cmd.commentId)?.get('thread');
       if (thread instanceof Y.Array) thread.push([cmd.entry]);
       return;
     }
     case 'ResolveComment':
-      comments.get(cmd.id)?.set('resolved', cmd.resolved);
+      mapAt(comments, cmd.id)?.set('resolved', cmd.resolved);
       return;
     case 'CreatePage': {
       if (pages.has(cmd.page.id) || pageTombstones.has(cmd.page.id)) return;
@@ -470,18 +470,18 @@ function apply(doc: Y.Doc, cmd: Command): void {
       if (calendars.has(cmd.id)) calendars.delete(cmd.id);
       const onPage = (item: Y.Map<unknown>) => pageIdOf(item.get('pageId')) === cmd.id;
       const removed = new Set<string>();
-      for (const [id, s] of [...shapes.entries()]) {
+      for (const [id, s] of mapsOf(shapes)) {
         if (!onPage(s)) continue;
         shapes.delete(id);
         removed.add(id);
       }
       // Connectors on other pages that point at a removed shape go too.
-      for (const [id, c] of [...connectors.entries()]) {
+      for (const [id, c] of mapsOf(connectors)) {
         if (onPage(c) || refersTo(c.get('from'), removed) || refersTo(c.get('to'), removed)) {
           connectors.delete(id);
         }
       }
-      for (const [id, c] of [...comments.entries()]) if (onPage(c)) comments.delete(id);
+      for (const [id, c] of mapsOf(comments)) if (onPage(c)) comments.delete(id);
       return;
     }
     case 'SetCells': {

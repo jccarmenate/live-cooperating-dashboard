@@ -1,4 +1,4 @@
-import type * as Y from 'yjs';
+import * as Y from 'yjs';
 import { SCHEMA_VERSION } from './types';
 
 export type YShape = Y.Map<unknown>;
@@ -32,6 +32,20 @@ export function getRoots(doc: Y.Doc): Roots {
     sheets: doc.getMap<Y.Map<unknown>>('sheets'),
     calendars: doc.getMap<Y.Map<unknown>>('calendars'),
   };
+}
+
+/**
+ * A root's entry, when it is a map. The type says it always is, but any client with an edit key
+ * can store anything there, and one bad value must not stop the board from opening.
+ */
+export function mapAt(root: Y.Map<Y.Map<unknown>>, id: string): Y.Map<unknown> | undefined {
+  const m: unknown = root.get(id);
+  return m instanceof Y.Map ? m : undefined;
+}
+
+/** Every entry of a root that is a map (see `mapAt`). */
+export function mapsOf(root: Y.Map<Y.Map<unknown>>): [string, Y.Map<unknown>][] {
+  return [...root.entries()].filter(([, m]) => (m as unknown) instanceof Y.Map);
 }
 
 /** Initializes board metadata once. Returns false if already initialized. */

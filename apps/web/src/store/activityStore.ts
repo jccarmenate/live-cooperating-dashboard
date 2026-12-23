@@ -1,4 +1,11 @@
-import { type CommentThread, getRoots, readComment, readVote, type VoteState } from '@relay/core';
+import {
+  type CommentThread,
+  getRoots,
+  mapAt,
+  readComment,
+  readVote,
+  type VoteState,
+} from '@relay/core';
 import type * as Y from 'yjs';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { touchedIds } from './docStore';
@@ -26,7 +33,7 @@ export function createActivityStore(doc: Y.Doc): {
   const threads: Record<string, CommentThread> = {};
   const rebuild = (ids: Iterable<string>) => {
     for (const id of ids) {
-      const m = comments.get(id);
+      const m = mapAt(comments, id);
       const thread = m ? readComment(id, m) : null;
       if (thread) threads[id] = thread;
       else delete threads[id];
