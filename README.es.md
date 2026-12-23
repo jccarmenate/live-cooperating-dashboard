@@ -10,7 +10,7 @@
 Un lienzo compartido donde los cursores, las formas y las ediciones se sincronizan al instante
 entre todos los miembros de una sala. Sin registro: abres el enlace y ya estás dentro.
 
-[Read in English](README.md)
+**[Abrir Relay](https://live-cooperating-dashboard.vercel.app)** · [Tablero demo de hoy](https://live-cooperating-dashboard.vercel.app/r/demo) · [Read in English](README.md)
 
 ![Dos usuarios anónimos recorriendo una sala: un tablero de retro, una hoja de cálculo, un grafo y un calendario](docs/demo.gif)
 
@@ -192,16 +192,16 @@ Se construye por fases, cada una desplegable; los detalles están en la spec.
   - [x] **P4 grafos:** familias de grafos y listas de aristas con disposición automática, etiquetas en conectores, capas locales de algoritmos, el desplegable Shapes
   - [x] **P5 páginas de calendario:** vistas de mes y de semana, eventos repetidos con excepciones por repetición, zona horaria de cada persona, asistencia en vivo, exportar e importar `.ics`, Add to calendar desde una nota
   - [x] **Responsive y táctil:** diseños para teléfono y horizontal; desplazar y hacer zoom con dos dedos, menús con pulsación larga, botones de deshacer y rehacer, doble toque y tocar para editar, selección de rangos táctil en las hojas, semana desplazable y mes deslizable en los calendarios ([plan](docs/superpowers/plans/2026-09-30-relay-responsive.md))
-- [ ] **F5 — Publicación**
+- [x] **F5 — Publicación**
   - [x] **F5a endurecimiento del protocolo:** ids de awareness que pertenecen a su conexión y se validan en el servidor, presencia que sobrevive a la hibernación de la sala, un tablero lleno que sigue permitiendo borrar y se reanuda al reducirse, un tablero de solo lectura para los lectores también en su copia local, cierres visibles en lugar de bucles de reconexión silenciosos, un límite de tableros nuevos por dirección ([plan](docs/superpowers/plans/2026-10-03-relay-f5a-hardening.md))
   - [x] **F5b sala demo:** `/r/demo` abre un tablero con contenido de ejemplo que cualquiera puede editar; cada día UTC tiene una sala nueva, así que una copia vieja no puede volver
   - [x] **F5c pulido offline:** un estado sin conexión visible con el número de cambios pendientes, lectores de solo lectura también sin conexión, pestañas que solo se sincronizan a través del servidor
-  - [ ] **F5d despliegue:** Vercel + Workers. Las cabeceras de seguridad, las páginas de error, el workflow de despliegue y [la guía](docs/deploy.md) (en inglés) están listos; falta el primer despliegue
+  - [x] **F5d despliegue:** Vercel + Workers, con cabeceras de seguridad, páginas de error, un workflow de despliegue y [la guía](docs/deploy.md) (en inglés)
 - [ ] **F6 — IA:** "Cluster & summarize" para retros. El agrupamiento es determinista (embeddings más clustering aglomerativo) y corre en Workers AI. La salida del LLM se valida con un esquema y se mide con el Adjusted Rand Index.
 
 **Limitaciones conocidas:**
 - Sin conexión: un tablero ya abierto sigue funcionando y se sincroniza después, pero no hay service worker, así que la página necesita conexión para cargar.
-- El límite de tableros nuevos se apoya en el rate limiting de Cloudflare, que cuenta por ubicación y es eventualmente consistente; solo se verificó en el entorno local y su comprobación real llega con el despliegue (F5d).
+- El límite de tableros nuevos se apoya en el rate limiting de Cloudflare, que cuenta por ubicación y es eventualmente consistente: en el servidor publicado, un límite de 10 por minuto empezó a rechazar hacia el n.º 20.
 - Calendario:
   - una serie quincenal (o cada N semanas) desplazada más allá de un lunes con **All events**
     puede cambiar las semanas en que cae, porque la regla cuenta las semanas desde el inicio de

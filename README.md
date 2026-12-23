@@ -10,7 +10,7 @@
 A shared canvas where cursors, shapes and edits sync instantly between everyone in a room.
 No sign-up: open a link and you are in.
 
-[Leer en español](README.es.md)
+**[Open Relay](https://live-cooperating-dashboard.vercel.app)** · [Today's demo board](https://live-cooperating-dashboard.vercel.app/r/demo) · [Leer en español](README.es.md)
 
 ![Two anonymous users touring one room: a retro board, a spreadsheet, a graph and a calendar](docs/demo.gif)
 
@@ -213,16 +213,16 @@ The work is built in phases that can each be deployed; the spec has the details.
   - [x] **P4 graphs:** graph families and edge lists with layouts, connector labels, local algorithm overlays, the Shapes flyout
   - [x] **P5 calendar pages:** month and week views, repeating events with per-occurrence exceptions, per-viewer time zones, live RSVP, `.ics` export and import, Add to calendar from a sticky
   - [x] **Responsive and touch:** phone and landscape layouts; two-finger pan and pinch zoom, long-press menus, undo and redo buttons, double tap and tap-to-edit, touch range selection in sheets, a scrollable week and swipeable month in calendars ([plan](docs/superpowers/plans/2026-09-30-relay-responsive.md))
-- [ ] **F5 — Ship**
+- [x] **F5 — Ship**
   - [x] **F5a protocol hardening:** awareness ids owned by their connection and validated on the server, presence that survives the room hibernating, a full board that stays deletable and resumes when it shrinks, a board that is read-only for viewers in their own copy too, visible closes instead of silent reconnect loops, a per-address limit on new boards ([plan](docs/superpowers/plans/2026-10-03-relay-f5a-hardening.md))
   - [x] **F5b demo room:** `/r/demo` opens a seeded board that anyone can edit; each UTC day gets a new room, so an old copy cannot come back
   - [x] **F5c offline polish:** a visible offline status with the number of pending changes, viewers read-only offline too, tabs that sync only through the server
-  - [ ] **F5d deploy:** Vercel + Workers. Security headers, error pages, the deploy workflow and [the guide](docs/deploy.md) are ready; the first deploy is pending
+  - [x] **F5d deploy:** Vercel + Workers, with security headers, error pages, a deploy workflow and [the guide](docs/deploy.md)
 - [ ] **F6 — AI:** "Cluster & summarize" for retro boards. Clustering is deterministic (embeddings plus agglomerative clustering) and runs on Workers AI. The LLM output is schema-validated and measured with the Adjusted Rand Index.
 
 **Known limitations:**
 - Offline: a board that is already open keeps working and syncs later, but there is no service worker, so the page itself needs a connection to load.
-- The limit on new boards relies on Cloudflare's rate limiting, which counts per location and is eventually consistent; it was verified in the local runtime only, and gets its real check at deploy (F5d).
+- The limit on new boards relies on Cloudflare's rate limiting, which counts per location and is eventually consistent: on the live server, a limit of 10 per minute refused from about the 20th.
 - Calendar:
   - a biweekly (or every-N-weeks) series shifted across a Monday with **All events** can flip
     which weeks it falls on, because the rule counts weeks from the series start;
