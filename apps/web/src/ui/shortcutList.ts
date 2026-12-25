@@ -5,7 +5,7 @@ export const TOUCH_GROUP = {
     ['Two fingers', 'Pan and pinch to zoom'],
     ['Double-tap', 'Edit text'],
     ['Press and hold', 'Menu'],
-    ['Add to selection', 'Toolbar toggle: taps add to the selection'],
+    ['Dashed square', 'Taps add to the selection'],
   ],
 } as const satisfies { title: string; items: readonly (readonly [string, string])[] };
 

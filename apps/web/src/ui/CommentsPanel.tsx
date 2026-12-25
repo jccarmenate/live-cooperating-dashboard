@@ -2,6 +2,7 @@ import { type CommentThread, commentPoint } from '@relay/core';
 import { useState } from 'react';
 import { useStore } from 'zustand';
 import type { BoardSession } from '../board/session';
+import { MEDIA, useMediaQuery } from './responsive';
 
 export function CommentsPanel({ session }: { session: BoardSession }) {
   const { controller } = session;
@@ -10,6 +11,7 @@ export function CommentsPanel({ session }: { session: BoardSession }) {
   const order = useStore(session.activity, (a) => a.commentOrder);
   const shapes = useStore(session.doc, (d) => d.shapes);
   const page = useStore(session.doc, (d) => d.activePage);
+  const sheet = useMediaQuery(MEDIA.compact);
   const [tab, setTab] = useState<'open' | 'resolved'>('open');
   if (!open) return null;
   const threads = order
@@ -25,9 +27,9 @@ export function CommentsPanel({ session }: { session: BoardSession }) {
     <aside
       data-testid="comments-panel"
       aria-label="Comments"
-      // Above the selection's properties bar. Phones and short screens: clear of the toolbar on
-      // the left and the zoom controls below, covering the minimap while open.
-      className="absolute top-3 right-3 bottom-44 z-20 flex w-72 flex-col border-[3px] border-ink bg-white shadow-hard max-sm:left-20 max-sm:w-auto max-sm:bottom-16 short:bottom-16"
+      // Above the selection's properties bar. A phone held upright: a sheet over the lower part of
+      // the board, which stays in sight above it.
+      className="absolute top-3 right-3 bottom-44 z-20 flex w-72 flex-col border-[3px] border-ink bg-white shadow-hard short:bottom-16 sm:phone:bottom-3 max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-3/5 max-sm:w-auto max-sm:border-x-0 max-sm:border-b-0 max-sm:shadow-none"
     >
       <div className="flex border-b-2 border-ink">
         <button
@@ -46,6 +48,14 @@ export function CommentsPanel({ session }: { session: BoardSession }) {
         >
           Resolved
         </button>
+        <button
+          type="button"
+          aria-label="Close comments"
+          className="grid w-11 place-items-center border-l-2 border-ink font-mono text-sm hover:bg-paper sm:hidden"
+          onClick={() => controller.toggleCommentsPanel()}
+        >
+          ×
+        </button>
       </div>
       <ul data-scroll-region className="flex-1 overflow-y-auto">
         {threads.length === 0 && (
@@ -63,6 +73,8 @@ export function CommentsPanel({ session }: { session: BoardSession }) {
                 onClick={() => {
                   if (point) controller.centerOn(point);
                   controller.openThread(t.id);
+                  // The sheet would cover the thread it opens.
+                  if (sheet) controller.toggleCommentsPanel();
                 }}
               >
                 <p className="font-mono text-2xs uppercase text-ink/60">

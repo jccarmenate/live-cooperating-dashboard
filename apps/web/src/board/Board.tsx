@@ -25,6 +25,7 @@ import { HelpDialog } from '../ui/HelpDialog';
 import { NewGraphDialog } from '../ui/NewGraphDialog';
 import { PageTabs } from '../ui/PageTabs';
 import { PropertiesBar } from '../ui/PropertiesBar';
+import { MEDIA, useMediaQuery } from '../ui/responsive';
 import { StatusBanner } from '../ui/StatusBanner';
 import { ToastHost } from '../ui/ToastHost';
 import { Toolbar } from '../ui/Toolbar';
@@ -39,31 +40,36 @@ function BoardView({ session }: { session: BoardSession }) {
   const type = useStore(session.doc, (d) => d.pages.find((p) => p.id === d.activePage)?.type);
   const hasPages = useStore(session.doc, (d) => d.pages.length > 0);
   const canEdit = useStore(session.conn.clock, mayEdit);
+  const phone = useMediaQuery(MEDIA.phone);
   return (
     <div className="safe-area fixed inset-0 flex flex-col bg-paper">
       <Header session={session} />
       <PageTabs session={session} />
       <FullNotice session={session} />
       {type === 'board' ? (
-        <main className="relative flex-1 overflow-hidden">
-          <Canvas session={session} />
-          <EmptyHint session={session} />
-          <RemoteCursors session={session} />
-          <CommentLayer session={session} />
-          <TextEditor session={session} />
-          <ConnectorLabelEditor session={session} />
-          <ColumnTitleEditor session={session} />
-          <CommentComposer session={session} />
-          <Toolbar session={session} />
-          <PropertiesBar session={session} />
-          <ZoomControls session={session} />
-          <Minimap session={session} />
-          <CommentsPanel session={session} />
-          <AlgorithmsPanel session={session} />
-          <CanvasMenu session={session} />
-          <HelpDialog session={session} />
-          <NewGraphDialog session={session} />
-          <AddToCalendarDialog session={session} />
+        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            <Canvas session={session} />
+            <EmptyHint session={session} />
+            <RemoteCursors session={session} />
+            <CommentLayer session={session} />
+            <TextEditor session={session} />
+            <ConnectorLabelEditor session={session} />
+            <ColumnTitleEditor session={session} />
+            <CommentComposer session={session} />
+            {!phone && <Toolbar session={session} />}
+            <PropertiesBar session={session} />
+            <ZoomControls session={session} />
+            <Minimap session={session} />
+            <CommentsPanel session={session} />
+            <AlgorithmsPanel session={session} />
+            <CanvasMenu session={session} />
+            <HelpDialog session={session} />
+            <NewGraphDialog session={session} />
+            <AddToCalendarDialog session={session} />
+          </div>
+          {/* Phones: below the canvas, so the tools cover none of it. */}
+          {phone && <Toolbar session={session} />}
           <StatusBanner session={session} />
         </main>
       ) : type === 'sheet' ? (

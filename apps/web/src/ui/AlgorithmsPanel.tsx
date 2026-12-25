@@ -38,15 +38,16 @@ export function AlgorithmsPanel({ session }: { session: BoardSession }) {
       data-testid="algorithms-panel"
       data-scroll-region
       aria-label="Graph algorithms"
-      // Above the selection's properties bar; scrolls when the screen is shorter than the panel.
-      className="absolute top-3 right-3 z-20 flex max-h-[calc(100%-1.5rem)] w-72 flex-col gap-3 overflow-y-auto border-[3px] border-ink bg-white p-3 shadow-hard max-sm:left-20 max-sm:w-auto"
+      // Above the selection's properties bar; scrolls when the screen is shorter than the panel. A
+      // phone held upright: a sheet at the bottom, with the graph in sight above it.
+      className="absolute top-3 right-3 z-20 flex max-h-[calc(100%-1.5rem)] w-72 flex-col gap-3 overflow-y-auto border-[3px] border-ink bg-white p-3 shadow-hard max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:max-h-3/5 max-sm:w-auto max-sm:border-x-0 max-sm:border-b-0 max-sm:shadow-none"
     >
       <div className="flex items-center justify-between">
         <h2 className="font-display text-sm uppercase">Algorithms</h2>
         <button
           type="button"
           aria-label="Close"
-          className="border-2 border-ink px-1.5 font-mono text-xs hover:bg-paper"
+          className="border-2 border-ink px-1.5 pointer-coarse:size-ctl-sm font-mono text-xs hover:bg-paper"
           onClick={() => controller.setAlgorithmsPanel(false)}
         >
           ×

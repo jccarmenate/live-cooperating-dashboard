@@ -19,7 +19,7 @@ import { blurStrayFocus } from '../ui/typing';
 import { onPage } from './pageFilter';
 
 const SIZE = { w: 200, h: 140 };
-/** Phones and short screens: small enough to leave the board room. */
+/** Short windows: small enough to leave the board room. */
 const COMPACT = { w: 120, h: 84 };
 
 const boxOf = (projection: MinimapProjection, r: Rect) => {
@@ -73,7 +73,8 @@ function PeerViewports({
 
 export function Minimap({ session }: { session: BoardSession }) {
   const { controller } = session;
-  const compact = useMediaQuery(`${MEDIA.compact}, ${MEDIA.short}`);
+  const compact = useMediaQuery(MEDIA.short);
+  const phone = useMediaQuery(MEDIA.phone);
   const { w: W, h: H } = compact ? COMPACT : SIZE;
   const shapes = useStore(session.doc, (s) => s.shapes);
   const order = useStore(session.doc, (s) => s.order);
@@ -81,7 +82,8 @@ export function Minimap({ session }: { session: BoardSession }) {
   const viewport = useStore(controller.ui, (s) => s.viewport);
   // Frozen while dragging: re-projecting as the viewport moves would slide the map under the pointer.
   const drag = useRef<MinimapProjection | null>(null);
-  if (!viewport) return null;
+  // On a phone the board needs the room, and two fingers get around it.
+  if (!viewport || phone) return null;
 
   const view = viewportRect(camera, viewport.w, viewport.h);
   const projection = drag.current ?? minimapProjection(contentBounds(shapes), view, W, H);

@@ -298,6 +298,8 @@ export function createBoardController(opts: {
   now?: () => number;
   serverNow?: () => number;
   cameraStorage?: CameraStorage;
+  /** The tools sit below the canvas (phones), so they cover none of it. */
+  toolsDocked?: () => boolean;
   /** Shows a transient notice (toasts in the app). */
   notify?: (message: string) => void;
   /** What the board lets this user change right now (default: edit). */
@@ -430,11 +432,12 @@ export function createBoardController(opts: {
   };
 
   /**
-   * Fits `bounds` in the canvas. The toolbar covers a good part of a small one (a column on a
-   * phone, several in a short window), so there the content goes beside it.
+   * Fits `bounds` in the canvas. In a short window the toolbar covers several columns of it, so
+   * there the content goes beside it.
    */
   const fitClear = (bounds: Rect, v: { w: number; h: number }): Camera => {
-    const left = v.h < 468 ? 224 : v.w < 640 ? 80 : 0;
+    if (opts.toolsDocked?.()) return fitBounds(bounds, v.w, v.h, 16);
+    const left = v.h < 468 ? 224 : 0;
     if (left === 0) return fitBounds(bounds, v.w, v.h);
     const camera = fitBounds(bounds, v.w - left, v.h, 16);
     return { ...camera, x: camera.x + left / camera.zoom };

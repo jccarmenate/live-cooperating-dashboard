@@ -124,11 +124,11 @@ export function PageTabs({ session }: { session: BoardSession }) {
 
   return (
     <div className="flex shrink-0">
-      <div className="relative min-w-0 flex-1">
+      <div className="relative min-w-0">
         <nav
           ref={scroller}
           // Unlabelled: the tablist inside carries the "Pages" name, so it is not announced twice.
-          className="flex h-row items-end gap-1 overflow-x-auto border-b-2 border-ink bg-paper px-3"
+          className="flex h-row items-end gap-1 overflow-x-auto border-b-2 border-ink bg-paper pr-1 pl-3"
           onScroll={measureEdges}
         >
           <div
@@ -213,48 +213,6 @@ export function PageTabs({ session }: { session: BoardSession }) {
               );
             })}
           </div>
-          {canEdit && (
-            <button
-              type="button"
-              data-testid="page-add"
-              aria-label="New page"
-              className="mb-0.5 grid size-ctl-sm place-items-center border-2 border-ink bg-white hover:bg-sun"
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                setMenu({
-                  x: r.left,
-                  y: r.bottom + 4,
-                  items: [
-                    { label: 'Board', testId: 'page-add-board', onSelect: () => add('board') },
-                    {
-                      label: 'Spreadsheet',
-                      testId: 'page-add-sheet',
-                      onSelect: () => add('sheet'),
-                    },
-                    {
-                      label: 'Calendar',
-                      testId: 'page-add-calendar',
-                      onSelect: () => add('calendar'),
-                    },
-                  ],
-                });
-              }}
-            >
-              <Plus size={14} />
-            </button>
-          )}
-          {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={closeMenu} />}
-          {confirm && (
-            <ConfirmDialog
-              title="Delete page"
-              message={`Delete “${confirm.title}” and everything on it for everyone? This cannot be undone.`}
-              confirmLabel="Delete"
-              onConfirm={() => {
-                if (controller.deletePage(confirm.id)) toast('Page deleted');
-              }}
-              onClose={closeConfirm}
-            />
-          )}
         </nav>
         {/* Fades on the edges that hide tabs: on a phone they show that the row scrolls. */}
         {edges.left && (
@@ -273,6 +231,50 @@ export function PageTabs({ session }: { session: BoardSession }) {
         )}
       </div>
       {/* Outside the scrolling row, so they stay in reach however many tabs there are. */}
+      <div className="flex h-row flex-1 items-end border-b-2 border-ink bg-paper">
+        {canEdit && (
+          <button
+            type="button"
+            data-testid="page-add"
+            aria-label="New page"
+            className="mb-0.5 grid size-ctl-sm place-items-center border-2 border-ink bg-white hover:bg-sun"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setMenu({
+                x: r.left,
+                y: r.bottom + 4,
+                items: [
+                  { label: 'Board', testId: 'page-add-board', onSelect: () => add('board') },
+                  {
+                    label: 'Spreadsheet',
+                    testId: 'page-add-sheet',
+                    onSelect: () => add('sheet'),
+                  },
+                  {
+                    label: 'Calendar',
+                    testId: 'page-add-calendar',
+                    onSelect: () => add('calendar'),
+                  },
+                ],
+              });
+            }}
+          >
+            <Plus size={14} />
+          </button>
+        )}
+      </div>
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={closeMenu} />}
+      {confirm && (
+        <ConfirmDialog
+          title="Delete page"
+          message={`Delete “${confirm.title}” and everything on it for everyone? This cannot be undone.`}
+          confirmLabel="Delete"
+          onConfirm={() => {
+            if (controller.deletePage(confirm.id)) toast('Page deleted');
+          }}
+          onClose={closeConfirm}
+        />
+      )}
       <UndoRedo session={session} />
     </div>
   );

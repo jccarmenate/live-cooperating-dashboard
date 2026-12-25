@@ -13,7 +13,7 @@ export function ZoomControls({ session }: { session: BoardSession }) {
   const pointer = useStore(controller.pointer, (s) => s.at);
   const step = 'grid size-ctl place-items-center hover:bg-sun';
   return (
-    <div className="absolute bottom-4 left-4 flex items-center gap-3">
+    <div className="absolute bottom-4 left-4 phone:top-3 phone:right-3 phone:bottom-auto phone:left-auto flex items-center gap-3">
       <div className="flex items-center border-2 border-ink bg-white shadow-hard">
         <button
           type="button"
@@ -49,7 +49,7 @@ export function ZoomControls({ session }: { session: BoardSession }) {
       {pointer && (
         <span
           data-testid="coords"
-          className="border-2 border-ink bg-white px-2 py-1 font-mono text-[11px] shadow-hard"
+          className="border-2 border-ink bg-white px-2 py-1 font-mono text-[11px] shadow-hard phone:hidden"
         >
           {`X ${Math.round(pointer.x)} · Y ${Math.round(pointer.y)}`}
         </span>

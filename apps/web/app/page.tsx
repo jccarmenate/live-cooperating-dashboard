@@ -3,7 +3,7 @@ import { NewBoardButton } from '@/ui/NewBoardButton';
 export default function Home() {
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
-      <div className="w-full max-w-xl border-[3px] border-ink bg-white p-8 shadow-hard">
+      <div className="w-full max-w-xl border-[3px] border-ink bg-white p-8 max-sm:p-5 shadow-hard">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center bg-ink font-display text-paper">R</span>
           <h1 className="font-display text-3xl tracking-wide">RELAY</h1>

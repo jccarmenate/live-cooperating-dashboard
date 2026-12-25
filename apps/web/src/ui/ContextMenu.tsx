@@ -138,7 +138,7 @@ export function ContextMenu({
             onClick={() => choose(item.onSelect)}
           >
             <span>{item.label}</span>
-            {item.hint && <span className="text-2xs text-ink/70">{item.hint}</span>}
+            {item.hint && <span className="text-2xs text-ink/70 phone:hidden">{item.hint}</span>}
           </button>
         );
       })}

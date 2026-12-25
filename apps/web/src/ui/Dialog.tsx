@@ -83,7 +83,18 @@ export function Dialog({
         // A dialog taller than the window (the event editor on a short screen) scrolls inside.
         className={`max-h-[calc(100dvh-2rem)] w-full overflow-y-auto ${wide ? 'max-w-2xl' : 'max-w-md'} border-[3px] border-ink bg-white p-5 shadow-hard`}
       >
-        <h2 className="font-display text-lg uppercase">{title}</h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="font-display text-lg uppercase">{title}</h2>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            data-testid="dialog-close"
+            className="grid size-ctl-sm shrink-0 place-items-center border-2 border-ink font-mono text-xs hover:bg-paper"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </div>
         <div className="mt-3">{children}</div>
       </div>
     </div>

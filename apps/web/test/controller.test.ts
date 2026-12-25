@@ -37,6 +37,7 @@ function setup(
     cameraStorage?: CameraStorage;
     serverNow?: () => number;
     access?: () => BoardAccess;
+    toolsDocked?: () => boolean;
   } = {},
 ) {
   const doc = new Y.Doc();
@@ -487,12 +488,13 @@ describe('camera', () => {
     expect(controller.ui.getState().camera).toEqual(cam);
   });
 
-  it('on a phone and in a short window the fitted content clears the toolbar', () => {
-    for (const [w, h, left] of [
-      [375, 600, 80],
-      [740, 300, 224],
+  it('in a short window the fitted content clears the toolbar, unless it is docked below', () => {
+    for (const [w, h, left, toolsDocked] of [
+      [740, 300, 224, false],
+      [740, 220, 0, true],
+      [375, 600, 0, true],
     ] as const) {
-      const { doc, controller } = setup();
+      const { doc, controller } = setup({ toolsDocked: () => toolsDocked });
       addRect(doc, 'wide', 0, 0);
       addRect(doc, 'far', 1500, 900);
       controller.markSynced();
@@ -500,6 +502,11 @@ describe('camera', () => {
       const cam = controller.ui.getState().camera;
       expect(worldToScreen(cam, { x: 0, y: 0 }).x).toBeGreaterThanOrEqual(left);
       expect(worldToScreen(cam, { x: 1700, y: 1000 }).x).toBeLessThanOrEqual(w);
+      if (toolsDocked) {
+        // It uses the whole canvas: the same room on both sides.
+        const [a, b] = [0, 1700].map((x) => worldToScreen(cam, { x, y: 0 }).x);
+        expect((a ?? 0) + (b ?? 0)).toBeCloseTo(w);
+      }
     }
   });
 

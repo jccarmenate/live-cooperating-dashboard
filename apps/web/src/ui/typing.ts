@@ -1,3 +1,5 @@
+import type { BoardUiState } from '../board/controller';
+
 /**
  * Focus is in an editable element or a select: board keys and clipboard shortcuts must leave
  * it alone (a select's arrows and letters pick an option; they must not nudge or switch tools).
@@ -39,3 +41,8 @@ export function leavesKeyAlone(target: EventTarget | null, key: string): boolean
   if (!isTyping(target)) return false;
   return !(key === 'Escape' && (target as HTMLElement).tagName === 'SELECT');
 }
+
+/** Some text on the board is being edited: on a phone the on-screen keyboard is up. */
+export const editingText = (
+  s: Pick<BoardUiState, 'editingId' | 'editingColumn' | 'editingConnector'>,
+): boolean => (s.editingId ?? s.editingColumn ?? s.editingConnector) !== null;

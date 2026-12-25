@@ -48,7 +48,7 @@ test('on a phone the header, panels and properties bar fit the screen', async ({
   // Touch screens get finger-sized controls, and first steps told as gestures, not keys.
   const side = async (id: string) =>
     (await page.getByTestId(id).first().boundingBox())?.height ?? 0;
-  for (const id of ['tool-select', 'help-button', 'zoom-out', 'page-tab']) {
+  for (const id of ['tool-select', 'tool-more', 'zoom-out', 'page-tab']) {
     expect(await side(id)).toBeGreaterThanOrEqual(40);
   }
   for (const id of ['page-add', 'undo', 'vote-start', 'comments-toggle']) {
@@ -57,40 +57,124 @@ test('on a phone the header, panels and properties bar fit the screen', async ({
   const hint = page.getByTestId('empty-hint');
   await expect(hint).toContainText('Two fingers to pan and zoom');
   await expect(hint).not.toContainText('Space-drag');
-  const hintBox = await hint.locator('div').first().boundingBox();
-  const toolbar = await page.getByRole('navigation', { name: 'Tools' }).boundingBox();
-  expect(hintBox?.x ?? 0).toBeGreaterThanOrEqual((toolbar?.x ?? 0) + (toolbar?.width ?? 0));
+  await expect(page.getByTestId('board-title')).toBeVisible();
+  // The tools take one row along the bottom and none of the board.
+  const tools = await onScreen(page, page.getByRole('navigation', { name: 'Tools' }));
+  const canvas = await onScreen(page, page.getByTestId('canvas'));
+  expect(tools.height).toBeLessThan(60);
+  expect(tools.y + tools.height).toBe(740);
+  expect(canvas.width).toBe(375);
+  expect(canvas.y + canvas.height).toBeLessThanOrEqual(tools.y);
+  await expect(page.getByTestId('minimap')).toHaveCount(0);
 
   await page.getByTestId('tool-sticky').tap();
   await page.touchscreen.tap(260, 320);
+  // While text is edited the bars make room for the on-screen keyboard.
+  await expect(page.getByTestId('text-editor')).toBeFocused();
+  await expect(page.getByRole('navigation', { name: 'Tools' })).toHaveCount(0);
+  await expect(page.getByTestId('props-bar')).toHaveCount(0);
   await page.keyboard.type('hi');
   await page.keyboard.press('Escape');
-  await page.getByTestId('tool-select').tap();
-  await page.locator('[data-shape-id]').first().tap();
-  // A selected sticky: the properties bar stays inside the screen and off the toolbar.
+  // A selected sticky: its properties sit in a bar on top of the tools, all of them in sight.
   const bar = await onScreen(page, page.getByTestId('props-bar'));
-  const tools = await onScreen(page, page.getByRole('navigation', { name: 'Tools' }));
-  expect(bar.x).toBeGreaterThanOrEqual(tools.x + tools.width);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(tools.y);
+  for (const id of ['open-fill', 'open-stroke', 'open-text', 'lock', 'delete', 'more']) {
+    const b = await onScreen(page, page.getByTestId(`props-${id}`));
+    expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(40);
+  }
 
-  // The comments panel sits beside the toolbar and above the properties bar.
+  // The comments open as a sheet on top of the tools, with the board in sight above it.
   await page.getByTestId('comments-toggle').tap();
   const panel = await onScreen(page, page.getByTestId('comments-panel'));
-  expect(panel.x).toBeGreaterThanOrEqual(tools.x + tools.width);
+  expect(panel.width).toBe(375);
+  expect(Math.round(panel.y + panel.height)).toBe(Math.round(tools.y));
+  expect(panel.y - canvas.y).toBeGreaterThan(150);
   const zIndex = (l: Locator) => l.evaluate((el) => Number(getComputedStyle(el).zIndex));
   expect(await zIndex(page.getByTestId('comments-panel'))).toBeGreaterThanOrEqual(
     await zIndex(page.getByTestId('props-bar')),
   );
 });
 
-test('in landscape the toolbar wraps and every tool stays reachable', async ({ page, request }) => {
-  await page.setViewportSize({ width: 740, height: 360 });
+test('on a phone colours, text and deleting are one tap from the selection', async ({
+  page,
+  request,
+}) => {
   await newBoard(page, request);
-  const tools = await onScreen(page, page.getByRole('navigation', { name: 'Tools' }));
-  const zoom = await page.getByTestId('zoom-out').boundingBox();
-  expect(tools.y + tools.height).toBeLessThanOrEqual(zoom?.y ?? 0);
-  await onScreen(page, page.getByTestId('help-button'));
-  await page.getByTestId('help-button').tap();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByTestId('tool-sticky').tap();
+  await page.touchscreen.tap(200, 300);
+  await page.keyboard.press('Escape');
+  const fill = page.getByTestId('props-fill-cobalt');
+  await expect(fill).toHaveCount(0);
+  await page.getByTestId('props-open-fill').tap();
+  await onScreen(page, fill);
+  await fill.tap();
+  await expect(fill).toHaveAttribute('aria-pressed', 'true');
+  // Another row takes its place; the same button closes it.
+  await page.getByTestId('props-open-text').tap();
+  await expect(fill).toHaveCount(0);
+  await page.getByTestId('props-size-l').tap();
+  await expect(page.getByTestId('props-size-l')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('props-open-text').tap();
+  await expect(page.getByTestId('props-size-l')).toHaveCount(0);
+
+  // The rest is in the menu, without the keys a phone does not have.
+  await page.getByTestId('props-more').tap();
+  await onScreen(page, page.getByTestId('context-menu'));
+  await expect(page.getByText('Ctrl D')).toBeHidden();
+  await page.getByTestId('menu-duplicate').tap();
+  const shapes = page.locator('[data-shape-id]');
+  await expect(shapes).toHaveCount(2);
+
+  // Locked, it can only be unlocked.
+  await page.getByTestId('props-lock').tap();
+  for (const id of ['open-fill', 'open-stroke', 'open-text', 'delete']) {
+    await expect(page.getByTestId(`props-${id}`)).toBeDisabled();
+  }
+  await page.getByTestId('props-lock').tap();
+  await page.getByTestId('props-delete').tap();
+  await expect(shapes).toHaveCount(1);
+  await expect(page.getByTestId('props-bar')).toHaveCount(0);
+});
+
+test('on a phone held either way every tool is in the bar or its More menu', async ({
+  page,
+  request,
+}) => {
+  await newBoard(page, request);
+  for (const [width, height] of [
+    [740, 360],
+    [320, 568],
+    [375, 740],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const tools = await onScreen(page, page.getByRole('navigation', { name: 'Tools' }));
+    expect(tools.height).toBeLessThan(60);
+    for (const id of ['select', 'shapes', 'connector', 'text', 'sticky', 'comment', 'more']) {
+      const b = await onScreen(page, page.getByTestId(`tool-${id}`));
+      expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(32);
+    }
+    await page.getByTestId('tool-shapes').tap();
+    await onScreen(page, page.getByTestId('shapes-flyout'));
+    await page.getByTestId('tool-more').tap();
+    await expect(page.getByTestId('shapes-flyout')).toHaveCount(0);
+    await onScreen(page, page.getByTestId('graph-menu'));
+    await page.getByTestId('help-button').tap();
+    await onScreen(page, page.getByRole('dialog', { name: 'Gestures' }));
+    // A finger has no Escape.
+    await page.getByTestId('dialog-close').tap();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  // A tool picked there takes the button's place and works like the others.
+  await page.getByTestId('tool-more').tap();
+  await page.getByTestId('tool-frame').tap();
+  await expect(page.getByTestId('tool-more')).toHaveClass(/bg-sun/);
+  await expect(page.getByTestId('graph-menu')).toHaveCount(0);
+  // Algorithms open as a sheet that leaves the board in sight.
+  await page.getByTestId('tool-more').tap();
+  await page.getByTestId('graph-algorithms').tap();
+  const sheet = await onScreen(page, page.getByTestId('algorithms-panel'));
+  expect(sheet.width).toBe(375);
+  expect(sheet.y).toBeGreaterThan(250);
 });
 
 test('two fingers pan and pinch-zoom the board instead of drawing', async ({
@@ -273,8 +357,9 @@ test('tabs open their menu on a long press and move without dragging; help lists
   await page.getByTestId('page-menu-right').tap();
   await expect(tabs.nth(1)).toHaveText(main);
 
+  await page.getByTestId('tool-more').tap();
   await page.getByTestId('help-button').tap();
-  await expect(page.getByRole('dialog', { name: 'Gestures and shortcuts' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Gestures' })).toBeVisible();
   await expect(page.getByTestId('help-dialog')).toContainText('Pan and pinch to zoom');
 });
 
@@ -350,6 +435,7 @@ test('on a phone the tab row shows it scrolls, and a vote fits the header', asyn
   await expect(tabs).toHaveCount(6);
   // The new, active tab is scrolled into view; earlier tabs hide on the left.
   await onScreen(page, tabs.nth(5));
+  await onScreen(page, page.getByTestId('page-add'));
   await expect(page.getByTestId('tabs-more-left')).toBeVisible();
   await tabs.nth(5).evaluate((el) => el.closest('nav')?.scrollTo({ left: 0 }));
   await expect(page.getByTestId('tabs-more-right')).toBeVisible();

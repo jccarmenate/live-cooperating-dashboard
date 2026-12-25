@@ -2,13 +2,15 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 /**
  * The media queries layouts switch on. CSS uses the matching variants (`max-sm:`, `short:`,
- * `pointer-coarse:`); keep both in sync with the comment in app/globals.css.
+ * `phone:`, `pointer-coarse:`); keep both in sync with the comment in app/globals.css.
  */
 export const MEDIA = {
   /** Phones: narrower than Tailwind's `sm` (640px). */
   compact: '(max-width: 639.98px)',
   /** Short windows: landscape phones and small laptop windows. */
   short: '(max-height: 559.98px)',
+  /** A phone held either way: the board's tools dock at the bottom. */
+  phone: '(max-width: 639.98px), (max-height: 559.98px) and (pointer: coarse)',
   /** Touch screens, where there is no precise pointer, hover or keyboard shortcuts. */
   coarse: '(pointer: coarse)',
 } as const;

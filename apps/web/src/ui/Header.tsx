@@ -54,8 +54,8 @@ export function Header({ session }: { session: BoardSession }) {
   }, []);
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b-[3px] border-ink bg-white px-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-3 max-sm:gap-2 border-b-[3px] border-ink bg-white px-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <a
           href="/"
           aria-label="Relay home"
@@ -65,9 +65,9 @@ export function Header({ session }: { session: BoardSession }) {
         </a>
         <span className="font-display text-sm tracking-wide max-sm:hidden">RELAY</span>
         <span className="h-5 w-px bg-ink/30 max-sm:hidden" />
-        <nav aria-label="Breadcrumb" className="truncate font-mono text-xs max-sm:hidden">
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 truncate font-mono text-xs">
           {breadcrumb.map(({ text, key }) => (
-            <span key={key} className="text-ink/60">
+            <span key={key} className="text-ink/60 max-sm:hidden">
               {text} /{' '}
             </span>
           ))}

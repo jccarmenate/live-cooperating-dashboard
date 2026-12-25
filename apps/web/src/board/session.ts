@@ -17,6 +17,7 @@ import { boardAccess } from '../sync/clock';
 import { connectRoom, type RoomConnection } from '../sync/connection';
 import { hashFor, hashTarget, pageFromHash } from '../sync/key';
 import { createPresencePublisher, type PresencePublisher } from '../sync/presence';
+import { MEDIA } from '../ui/responsive';
 import { toast } from '../ui/toasts';
 import { type BoardController, type CameraStorage, createBoardController } from './controller';
 
@@ -106,6 +107,7 @@ export function createBoardSession(
     user,
     serverNow: conn.serverNow,
     cameraStorage: cameraStorage(roomId),
+    toolsDocked: () => window.matchMedia(MEDIA.phone).matches,
     notify: toast,
     access: () => boardAccess(conn.clock.getState()),
   });

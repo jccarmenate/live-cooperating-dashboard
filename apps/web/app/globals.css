@@ -49,6 +49,12 @@
  * windows. Keep these in sync with MEDIA in src/ui/responsive.ts.
  */
 @custom-variant short (@media (max-height: 559.98px));
+/* A phone held either way: the board's tools dock at the bottom instead of floating over it. */
+@custom-variant phone {
+  @media (max-width: 639.98px), (max-height: 559.98px) and (pointer: coarse) {
+    @slot;
+  }
+}
 
 /* Keeps content clear of notches and home indicators (the viewport uses viewport-fit=cover). */
 @utility safe-area {

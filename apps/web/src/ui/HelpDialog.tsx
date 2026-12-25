@@ -10,11 +10,17 @@ export function HelpDialog({ session }: { session: BoardSession }) {
   const open = useStore(controller.ui, (s) => s.help);
   const close = useCallback(() => controller.setHelp(false), [controller]);
   const touch = useMediaQuery(MEDIA.coarse);
+  const phone = useMediaQuery(MEDIA.phone);
   if (!open) return null;
-  // Touch screens lead with the gestures; the keys still apply to an attached keyboard.
-  const groups = touch ? [TOUCH_GROUP, ...SHORTCUT_GROUPS] : SHORTCUT_GROUPS;
+  // Touch screens lead with the gestures; the keys still apply to a keyboard attached to a tablet.
+  const groups =
+    touch && phone ? [TOUCH_GROUP] : touch ? [TOUCH_GROUP, ...SHORTCUT_GROUPS] : SHORTCUT_GROUPS;
   return (
-    <Dialog title={touch ? 'Gestures and shortcuts' : 'Keyboard shortcuts'} onClose={close} wide>
+    <Dialog
+      title={touch && phone ? 'Gestures' : touch ? 'Gestures and shortcuts' : 'Keyboard shortcuts'}
+      onClose={close}
+      wide
+    >
       <section
         data-testid="help-dialog"
         data-scroll-region

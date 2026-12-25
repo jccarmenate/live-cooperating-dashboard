@@ -281,7 +281,7 @@ function EditorDialog({
               aria-label={`Colour ${i + 1}`}
               aria-pressed={draft.color === c}
               disabled={ro}
-              className={`size-6 border-2 border-ink ${draft.color === c ? 'outline outline-2 outline-offset-2 outline-ink' : ''}`}
+              className={`size-6 pointer-coarse:size-9 border-2 border-ink ${draft.color === c ? 'outline outline-2 outline-offset-2 outline-ink' : ''}`}
               style={{ background: c }}
               onClick={() => set({ color: c })}
             />

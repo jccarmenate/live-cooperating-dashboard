@@ -35,7 +35,7 @@ export function BoardTitle({ session }: { session: BoardSession }) {
         aria-label="Board title"
         defaultValue={title}
         maxLength={MAX_BOARD_TITLE}
-        className="w-48 border-2 border-ink px-1 font-mono text-xs font-semibold outline-none"
+        className="w-48 max-w-full border-2 border-ink px-1 font-mono text-xs font-semibold outline-none"
         onKeyDown={(e) => {
           e.stopPropagation();
           // Enter that confirms an IME composition is not a commit.
@@ -52,7 +52,7 @@ export function BoardTitle({ session }: { session: BoardSession }) {
       type="button"
       data-testid="board-title"
       title="Rename board"
-      className="font-mono text-xs font-semibold hover:underline"
+      className="max-w-full truncate align-middle font-mono text-xs font-semibold hover:underline pointer-coarse:py-2"
       onClick={startEdit}
     >
       {title}
